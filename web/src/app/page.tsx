@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { BotAvatar } from "@/components/BotAvatar";
@@ -40,6 +41,7 @@ function idleFrames(): Frame[] {
 }
 
 async function HomeContent() {
+  await connection(); // chain data is read per request, never baked into the build
   const [arena, bots, matches, tournaments] = await Promise.all([getArena(), getBots(), getMatches("", 8), getTournaments()]);
   const active = bots.filter((b) => !b.retired);
   const latest = matches.find((m) => m.status === "finished");

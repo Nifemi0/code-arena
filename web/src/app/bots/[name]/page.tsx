@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import { getBot, getBots, getMatches } from "@/lib/arena";
 import { gnowebUrl } from "@/lib/config";
 
 async function BotPageContent({ params }: PageProps<"/bots/[name]">) {
+  await connection(); // chain data is read per request, never baked into the build
   const { name } = await params;
   const [bot, bots, matches] = await Promise.all([
     getBot(name).catch(() => null),

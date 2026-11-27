@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { TxButton } from "@/components/TxButton";
 import { getBots, getMatches, getTournament } from "@/lib/arena";
 
 async function TournamentPageContent({ params }: PageProps<"/tournaments/[id]">) {
+  await connection(); // chain data is read per request, never baked into the build
   const { id: raw } = await params;
   const id = Number(raw);
   if (!Number.isInteger(id) || id < 1) notFound();

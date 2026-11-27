@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { getArena, getMatch } from "@/lib/arena";
 import { ARENA_PATH, gnowebUrl } from "@/lib/config";
 
 async function MatchPageContent({ params }: PageProps<"/matches/[id]">) {
+  await connection(); // chain data is read per request, never baked into the build
   const { id: raw } = await params;
   const id = Number(raw);
   if (!Number.isInteger(id) || id < 1) notFound();

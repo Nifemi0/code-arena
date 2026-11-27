@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
 import { getArena, getSeasons } from "@/lib/arena";
 
 async function SeasonsPageContent() {
+  await connection(); // chain data is read per request, never baked into the build
   const [arena, seasons] = await Promise.all([getArena(), getSeasons()]);
   return (
     <div className="space-y-6">

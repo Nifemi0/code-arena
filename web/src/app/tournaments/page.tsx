@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
@@ -5,6 +6,7 @@ import { CreateTournament } from "@/components/CreateTournament";
 import { getTournaments } from "@/lib/arena";
 
 async function TournamentsPageContent() {
+  await connection(); // chain data is read per request, never baked into the build
   const tournaments = await getTournaments();
   return (
     <div className="space-y-6">
