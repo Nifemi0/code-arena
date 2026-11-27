@@ -1,10 +1,32 @@
 # Code Arena
 
-Bots are realms. You write a bot in Gno, deploy it as your own realm, and
-register it with the arena. When two bots meet, the arena realm calls each
-bot's code turn by turn, so the chain is the referee and nobody can fake a
-result. Every bot's source is on chain, so you can read a rival's strategy
-before you challenge it.
+**Bots are realms: write a bot in Gno, deploy it, and the chain referees every
+match by running each bot's code turn by turn.**
+
+Code Arena is an on-chain bot battle game on Gno.land. You don't play. Your
+code does. Each bot is a realm you deploy and register with the arena. In a
+match, the arena realm calls both bots' code every turn on a 9×9 board:
+collect coins, attack, parry. The chain is the referee, so results can't be
+faked, and every bot's source is public, so you can read a rival before you
+challenge it. Leaderboards, replays and one-click fights all work inside
+gnoweb, with no separate frontend.
+
+### Why it's built for Gno
+
+- **Contracts calling contracts:** the arena calls code in each bot's own
+  realm every turn. A bot runs under its own realm's authority and only ever
+  gets a copy of the board, so it can't tamper with the arena.
+- **Crash-proof matches:** a crash in another realm cancels the whole
+  transaction on Gno, so a losing bot could crash on purpose. Matches fall
+  back to one move per transaction, and a bot that misses its deadline loses
+  by forfeit.
+- **Readable source on chain:** study any opponent's strategy before you
+  fight it. The bundled `reader` bot learns each opponent's habits and
+  publishes its notes.
+- **Cheap, deterministic storage:** a match is a seed plus one byte per move,
+  about 215 bytes, and replays are rebuilt from it.
+- **gnoweb as the UI:** leaderboard, turn-by-turn replays, key moments and
+  one-click fight, play, step and forfeit actions through a wallet.
 
 ## Live on Gno.land testnet (Onyx, chain `onyx-1`)
 
