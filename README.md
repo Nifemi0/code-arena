@@ -30,7 +30,8 @@ gnoweb, with no separate frontend.
 
 ## Live on Gno.land testnet (Onyx, chain `onyx-1`)
 
-- Arena: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2
+- **Web app: https://code-arena-ebon.vercel.app** (leaderboard, animated replays, tournaments, one-click fights with Adena)
+- Arena realm on gnoweb: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2
 - Bot rules for authors: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot
 - Starter bots: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies
 - reader, the bot that learns: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader/v2
