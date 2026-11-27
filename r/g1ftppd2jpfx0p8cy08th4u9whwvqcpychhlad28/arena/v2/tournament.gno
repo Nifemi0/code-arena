@@ -53,6 +53,13 @@ type Tournament struct {
 	Pairs    []string // "a|b", in play order, fixed at start
 	MatchIDs []int    // match id for each pair once created
 	Winner   string
+
+	// Results of finished games, recorded when each game settles, so the
+	// tournament never has to read its matches back from storage (each read
+	// costs tens of millions of gas once many matches share a storage node).
+	Results []int // per pair: winner side (0, 1, -1 draw), or -2 while unfinished
+	GoldA   []int // per pair: gold of the pair's first bot
+	GoldB   []int // per pair: gold of the pair's second bot
 }
 
 var (
@@ -124,6 +131,12 @@ func StartTournament(cur realm, id int) {
 	}
 	t.Pairs = roundRobin(t.Entrants)
 	t.MatchIDs = make([]int, len(t.Pairs))
+	t.Results = make([]int, len(t.Pairs))
+	t.GoldA = make([]int, len(t.Pairs))
+	t.GoldB = make([]int, len(t.Pairs))
+	for i := range t.Results {
+		t.Results[i] = -2
+	}
 	t.Status = Running
 	emit("TournamentStarted", "id", strconv.Itoa(id), "matches", strconv.Itoa(len(t.Pairs)))
 }
@@ -159,15 +172,23 @@ func roundRobin(entrants []string) []string {
 // next returns the index of the first pair without a finished match, and
 // whether that pair already has a match in progress.
 func (t *Tournament) next() (idx int, inProgress bool) {
-	for i, id := range t.MatchIDs {
-		if id == 0 {
-			return i, false
-		}
-		if mustMatch(id).Status != Finished {
-			return i, true
+	for i, r := range t.Results {
+		if r == -2 {
+			return i, t.MatchIDs[i] != 0
 		}
 	}
-	return len(t.MatchIDs), false
+	return len(t.Results), false
+}
+
+// record stores the result of one of this tournament's matches.
+func (t *Tournament) record(m *Match) {
+	for i, id := range t.MatchIDs {
+		if id == m.ID {
+			t.Results[i] = m.Winner
+			t.GoldA[i], t.GoldB[i] = m.Game.GoldA, m.Game.GoldB
+			return
+		}
+	}
 }
 
 // NextTournamentMatch creates the tournament's next match and returns its
@@ -188,7 +209,6 @@ func PlayTournament(cur realm, id int) string {
 	m := t.createNext(cur)
 	m.play()
 	m.save()
-	t.checkDone()
 	return m.Summary()
 }
 
@@ -251,20 +271,18 @@ func (t *Tournament) Standings() []Standing {
 	for _, e := range t.Entrants {
 		rows[e] = &Standing{Bot: e}
 	}
-	for _, id := range t.MatchIDs {
-		if id == 0 {
+	for i, res := range t.Results {
+		if res == -2 {
 			continue
 		}
-		m := mustMatch(id)
-		if m.Status != Finished {
-			continue
-		}
+		ab := strings.Split(t.Pairs[i], "|")
+		gold := [2]int{t.GoldA[i], t.GoldB[i]}
 		for side := 0; side < 2; side++ {
-			r := rows[m.Bot(side)]
+			r := rows[ab[side]]
 			r.Played++
-			r.GoldFor += m.Game.Gold(side)
-			r.GoldAgainst += m.Game.Gold(1 - side)
-			switch m.Winner {
+			r.GoldFor += gold[side]
+			r.GoldAgainst += gold[1-side]
+			switch res {
 			case side:
 				r.Wins++
 				r.Points += 3

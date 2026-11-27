@@ -306,6 +306,11 @@ func (m *Match) settle() {
 	rollSeason()
 	m.Status = Finished
 	m.Settled = height()
+	if m.Tournament != 0 {
+		t := mustTournament(m.Tournament)
+		t.record(m)
+		t.checkDone()
+	}
 	a, b := mustBot(m.BotA), mustBot(m.BotB)
 	if m.Rated {
 		m.Delta = rate(a, b, m.Winner)

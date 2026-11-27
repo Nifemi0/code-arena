@@ -106,7 +106,15 @@ func renderTournament(t *Tournament) string {
 		for i, pair := range t.Pairs {
 			vs := strings.Replace(pair, "|", " vs ", 1)
 			if mid := t.MatchIDs[i]; mid != 0 {
-				sb.WriteString(ufmt.Sprintf("%d. [%s](%s)\n", i+1, mustMatch(mid).Summary(), matchLink(mid)))
+				res := "in progress"
+				switch t.Results[i] {
+				case 0, 1:
+					ab := strings.Split(pair, "|")
+					res = ab[t.Results[i]] + " wins"
+				case -1:
+					res = "draw"
+				}
+				sb.WriteString(ufmt.Sprintf("%d. [%s, %d - %d, %s](%s)\n", i+1, vs, t.GoldA[i], t.GoldB[i], res, matchLink(mid)))
 			} else {
 				sb.WriteString(ufmt.Sprintf("%d. %s\n", i+1, vs))
 			}

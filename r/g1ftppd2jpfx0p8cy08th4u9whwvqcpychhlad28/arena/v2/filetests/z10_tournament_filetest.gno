@@ -77,8 +77,8 @@ func main(cur realm) {
 //
 // ## Schedule
 //
-// 1. [#1 t-trickster wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1)
-// 2. [#2 t-hunter wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/2)
-// 3. [#3 t-hunter 10 - 16 t-trickster, t-trickster wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/3)
+// 1. [t-trickster vs t-crasher, 2 - 1, t-trickster wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1)
+// 2. [t-crasher vs t-hunter, 4 - 5, t-hunter wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/2)
+// 3. [t-hunter vs t-trickster, 10 - 16, t-trickster wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/3)
 //
 // [All tournaments](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:tournaments) · [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2)

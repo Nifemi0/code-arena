@@ -138,9 +138,6 @@ func (m *Match) save() {
 		panic("match records out of order")
 	}
 	matches.Set(bucketKey(m.ID), strings.Join(recs, recSep))
-	if m.Status == Finished && m.Tournament != 0 {
-		mustTournament(m.Tournament).checkDone()
-	}
 }
 
 // eachRecent calls fn on matches from newest to oldest, looking at no more
