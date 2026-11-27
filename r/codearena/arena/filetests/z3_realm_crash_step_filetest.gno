@@ -36,7 +36,7 @@ func main(cur realm) {
 
 // Output:
 // move failed: realm bot crashes on purpose
-// #1 brawler 2 - 2 realm-crasher (step mode, turn 9 of 50)
+// #1 brawler 2 - 3 realm-crasher (step mode, turn 9 of 50)
 // early claim: realm-crasher still has until block 223 to move
 // #1 brawler wins by forfeit: realm-crasher missed its move deadline on turn 10
 // losses: 1 forfeits: 1
@@ -44,24 +44,31 @@ func main(cur realm) {
 //
 // **#1 brawler wins by forfeit: realm-crasher missed its move deadline on turn 10**
 //
-// ### After turn 9 of 50
+// Rating change: brawler +16, realm-crasher -16
 //
-// A = brawler (2 gold) · B = realm-crasher (2 gold) · $ = coin
+// ## After turn 9 of 50
+//
+// **A** = brawler, 2 gold · **B** = realm-crasher, 3 gold · **$** = coin
 //
 // ```
-// . . . . . . . . .
-// . . . . . . . . .
-// . . . . . . . . .
-// . . . . . $ $ . .
-// . . . B A . . . .
-// . . $ $ . . . . .
-// . . . . . . . . .
-// . . . . . . . . .
-// . . . . . . . . .
+// · · $ · · · · · ·
+// · · · · · · · · ·
+// · · · · · · · · ·
+// · · · · A $ $ · ·
+// · · · · B · · · ·
+// · · $ $ · · · · ·
+// · · · · · · · · ·
+// · · · · · · · · ·
+// · · · · · · $ · ·
 // ```
 //
 // [« start](/r/codearena/arena:match/1/0) · [‹ prev](/r/codearena/arena:match/1/8)
 //
-// Turn 9: brawler **stay**, realm-crasher **left**
+// Turn 9: brawler **attack** (stole a coin), realm-crasher **attack** (stole a coin)
+//
+// ## Key moments
+//
+// - [Turn 9](/r/codearena/arena:match/1/9): brawler stole a coin from realm-crasher
+// - [Turn 9](/r/codearena/arena:match/1/9): realm-crasher stole a coin from brawler
 //
 // Bots: [brawler](/r/codearena/arena:bot/brawler) · [realm-crasher](/r/codearena/arena:bot/realm-crasher) · [Back to the arena](/r/codearena/arena)

@@ -11,8 +11,9 @@ func init(cur realm) {
 	arena.RegisterStrategy(cross(cur), "hunter", strategies.Hunter)
 	arena.RegisterStrategy(cross(cur), "brawler", strategies.Brawler)
 	arena.RegisterStrategy(cross(cur), "coward", strategies.Coward)
+	arena.RegisterStrategy(cross(cur), "trickster", strategies.Trickster)
 }
 
 func Render(path string) string {
-	return "# Starter bots\n\nhunter, brawler and coward: see [their code](/p/codearena/strategies) and [their records](/r/codearena/arena).\n"
+	return "# Starter bots\n\nhunter, brawler, coward and trickster: see [their code](/p/codearena/strategies) and [their records](/r/codearena/arena).\n"
 }

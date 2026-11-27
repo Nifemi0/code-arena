@@ -30,8 +30,8 @@ func main(cur realm) {
 }
 
 // Output:
-// #1 tamper 0 - 9 hunter, hunter wins
-// #2 garbage 0 - 9 hunter, hunter wins
+// #1 tamper 0 - 23 hunter, hunter wins
+// #2 garbage 0 - 20 hunter, hunter wins
 // duplicate: bot name already taken: hunter
 // bad name: bot names may only use a-z, 0-9 and inner dashes
 // self fight: a bot can't fight itself

@@ -5,14 +5,30 @@ import (
 	"strings"
 
 	"gno.land/p/codearena/bot"
+	"gno.land/p/codearena/game"
+	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
 
+var (
+	self string        // this realm's path as gnoweb links it, e.g. "/r/codearena/arena"
+	tx   txlink.Realm  // builds transaction links to this realm
+)
+
+func init(cur realm) {
+	full := cur.PkgPath()
+	tx = txlink.Realm(full)
+	self = full
+	if i := strings.Index(full, "/"); i >= 0 {
+		self = full[i:] // drop the chain domain
+	}
+}
+
 // Render draws the arena pages in gnoweb:
 //
-//	""                   leaderboard and recent matches
-//	"bot/<name>"         a bot's record and source link
-//	"match/<id>"         final board and turn list
+//	""                   leaderboard, recent matches, rules
+//	"bot/<name>"         a bot's record, source link and a challenge button
+//	"match/<id>"         the final board, key moments and actions
 //	"match/<id>/<turn>"  the board after one turn
 func Render(path string) string {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
@@ -37,29 +53,35 @@ func Render(path string) string {
 
 func link(p string) string {
 	if p == "" {
-		return "/r/codearena/arena"
+		return self
 	}
-	return "/r/codearena/arena:" + p
+	return self + ":" + p
 }
+
+func matchLink(id int) string { return link("match/" + strconv.Itoa(id)) }
+
+// fightLink opens a pre-filled Fight transaction; either name may be empty
+// for the player to fill in.
+func fightLink(a, b string) string { return tx.Call("Fight", "a", a, "b", b) }
 
 func renderHome() string {
 	var sb strings.Builder
 	sb.WriteString("# Code Arena\n\n")
-	sb.WriteString("Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study your rival before you challenge it.\n\n")
-	sb.WriteString(ufmt.Sprintf("**%d bots** · **%d matches**\n\n", bots.Size(), lastID))
+	sb.WriteString("Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study a rival before you challenge it.\n\n")
+	sb.WriteString(ufmt.Sprintf("**%d bots** · **%d matches** · [Start a fight](%s)\n\n", bots.Size(), lastID, fightLink("", "")))
 
 	sb.WriteString("## Leaderboard\n\n")
 	ranked := leaderboard()
 	if len(ranked) == 0 {
 		sb.WriteString("No bots yet.\n\n")
 	} else {
-		sb.WriteString("| # | Bot | Rating | W | L | D | Realm |\n|---|---|---|---|---|---|---|\n")
+		sb.WriteString("| # | Bot | Elo | W-L-D | |\n|---|---|---|---|---|\n")
 		for i, b := range ranked {
 			if i == 20 {
 				break
 			}
-			sb.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %d | %d | %d | %d | [source](%s) |\n",
-				i+1, b.Name, link("bot/"+b.Name), b.Rating, b.Wins, b.Losses, b.Draws, sourceLink(b.Realm)))
+			sb.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %d | %d-%d-%d | [code](%s) · [fight](%s) |\n",
+				i+1, b.Name, link("bot/"+b.Name), b.Rating, b.Wins, b.Losses, b.Draws, sourceLink(b.Realm), fightLink("", b.Name)))
 		}
 		sb.WriteString("\n")
 	}
@@ -67,13 +89,31 @@ func renderHome() string {
 	sb.WriteString("## Recent matches\n\n")
 	writeRecent(&sb, "", 10)
 
-	sb.WriteString("## Play\n\n")
-	sb.WriteString("1. Write a bot against [`gno.land/p/codearena/bot`](/p/codearena/bot): a `Move(bot.State) bot.Action` method, or a plain function.\n")
+	sb.WriteString("## Rules\n\n")
+	sb.WriteString("- 9×9 board, 50 turns. Bots start in opposite corners; coins are placed point-symmetrically, so neither corner has an advantage. A new pair of coins appears every 5 turns.\n")
+	sb.WriteString("- Each turn both bots choose at once: `Up`, `Down`, `Left`, `Right`, `Stay`, `Attack` or `Defend`.\n")
+	sb.WriteString("- Step on a coin to take it. Bots never share a square: if both step onto the same one, priority alternates each turn.\n")
+	sb.WriteString("- Next to the enemy, `Attack` steals one coin. But attacking into a `Defend` is parried, and the defender takes a coin from you instead.\n")
+	sb.WriteString("- Most gold after 50 turns wins. Ratings are Elo-style; a pair of bots plays at most one rated match every ")
+	sb.WriteString(strconv.Itoa(RatedCooldown) + " blocks, and rematches in between are friendlies.\n\n")
+	sb.WriteString("Each turn a bot sees the board, both scores, and what both bots did last turn, so a bot can learn its opponent's habits.\n\n")
+
+	sb.WriteString("## Build a bot\n\n")
+	sb.WriteString("1. Import [`gno.land/p/codearena/bot`](/p/codearena/bot) and write a `Move(bot.State) bot.Action` method (a realm bot can keep memory) or a plain function.\n")
 	sb.WriteString("2. Register it from your realm's `init`: `arena.RegisterBot(cross(cur), \"my-bot\", &myBot{})`.\n")
-	sb.WriteString("3. Fight: call `Fight(\"my-bot\", \"hunter\")`.\n\n")
-	sb.WriteString("**Rules:** 9×9 board, 50 turns, 9 coins placed fairly. Each turn both bots pick a move at once: step up, down, left or right, attack or defend. Land on a coin to take it. Attack an adjacent enemy to steal a coin unless it defends. Most gold wins.\n\n")
-	sb.WriteString("**No escaping a loss:** if a bot crashes or stalls to dodge a defeat, the match switches to step mode (one move per transaction) and a bot that misses its deadline loses by forfeit.\n")
+	sb.WriteString(ufmt.Sprintf("3. [Fight](%s) anyone on the leaderboard.\n\n", fightLink("my-bot", "")))
+	sb.WriteString("Starter bots to read and beat: [strategies](/p/codearena/strategies) · [reader](/r/codearena/bots/reader), a realm bot that learns each opponent's habits.\n\n")
+
+	sb.WriteString("## No escaping a loss\n\n")
+	sb.WriteString("A crash inside a realm cancels the whole transaction, so a bot could crash on purpose to cancel a match it is losing. It doesn't work here: the match switches to step mode, one move per transaction, and a bot that can't make its move by the deadline loses by forfeit.\n")
 	return sb.String()
+}
+
+func (b *Bot) kind() string {
+	if b.fn != nil {
+		return "function"
+	}
+	return "realm"
 }
 
 func leaderboard() []*Bot {
@@ -102,7 +142,10 @@ func better(a, b *Bot) bool {
 }
 
 func sourceLink(realmPath string) string {
-	return strings.TrimPrefix(realmPath, "gno.land") + "$source"
+	if i := strings.Index(realmPath, "/"); i >= 0 {
+		realmPath = realmPath[i:]
+	}
+	return realmPath + "$source"
 }
 
 // writeRecent lists the latest matches, optionally only those of one bot.
@@ -113,7 +156,7 @@ func writeRecent(sb *strings.Builder, botName string, limit int) {
 		if botName != "" && m.BotA != botName && m.BotB != botName {
 			return false
 		}
-		sb.WriteString(ufmt.Sprintf("- [%s](%s)\n", m.Summary(), link("match/"+strconv.Itoa(m.ID))))
+		sb.WriteString(ufmt.Sprintf("- [%s](%s)\n", m.Summary(), matchLink(m.ID)))
 		n++
 		return n >= limit
 	})
@@ -131,12 +174,9 @@ func renderBot(name string) string {
 	b := v.(*Bot)
 	var sb strings.Builder
 	sb.WriteString(ufmt.Sprintf("# %s\n\n", b.Name))
-	kind := "realm bot (has memory)"
-	if b.fn != nil {
-		kind = "function bot"
-	}
+	sb.WriteString(ufmt.Sprintf("[Challenge %s](%s) · [Read its code](%s)\n\n", b.Name, fightLink("", b.Name), sourceLink(b.Realm)))
 	sb.WriteString(ufmt.Sprintf("- **Rating:** %d\n- **Record:** %d wins, %d losses (%d by forfeit), %d draws\n", b.Rating, b.Wins, b.Losses, b.Forfeits, b.Draws))
-	sb.WriteString(ufmt.Sprintf("- **Kind:** %s\n- **Realm:** [%s](%s)\n- **Owner:** %s\n- **Registered at block:** %d\n\n", kind, b.Realm, sourceLink(b.Realm), b.Owner.String(), b.Registered))
+	sb.WriteString(ufmt.Sprintf("- **Kind:** %s bot\n- **Realm:** `%s`\n- **Owner:** `%s`\n- **Registered at block:** %d\n\n", b.kind(), b.Realm, b.Owner.String(), b.Registered))
 	sb.WriteString("## Matches\n\n")
 	writeRecent(&sb, name, 20)
 	sb.WriteString("[Back to the arena](" + link("") + ")\n")
@@ -152,17 +192,17 @@ func renderMatch(m *Match, turn int) string {
 	var sb strings.Builder
 	sb.WriteString(ufmt.Sprintf("# Match #%d: %s vs %s\n\n", m.ID, m.Bot(0), m.Bot(1)))
 	sb.WriteString("**" + m.Summary() + "**\n\n")
-	if m.Status == Finished && !m.Forfeit && m.Winner >= 0 {
+	switch {
+	case !m.Rated:
+		sb.WriteString(ufmt.Sprintf("Friendly: these two bots had a rated match less than %d blocks before this one, so ratings don't change.\n\n", RatedCooldown))
+	case m.Status == Finished && m.Winner >= 0:
 		sb.WriteString(ufmt.Sprintf("Rating change: %s %s, %s %s\n\n", m.Bot(0), signed(m.Delta), m.Bot(1), signed(-m.Delta)))
 	}
-	if m.Status == Stepping {
-		sb.WriteString(ufmt.Sprintf("Step mode: waiting for **%s** to move, deadline block %d. Anyone can call `SubmitMove(%d)`, or `ClaimForfeit(%d)` after the deadline.\n\n",
-			m.Bot(m.Waiting), m.Deadline, m.ID, m.ID))
-	}
+	writeActions(&sb, m)
 
 	snap := g.At(turn)
-	sb.WriteString(ufmt.Sprintf("### After turn %d of %d\n\n", turn, bot.Turns))
-	sb.WriteString(ufmt.Sprintf("A = %s (%d gold) · B = %s (%d gold) · $ = coin\n\n", m.Bot(0), snap.Gold[0], m.Bot(1), snap.Gold[1]))
+	sb.WriteString(ufmt.Sprintf("## After turn %d of %d\n\n", turn, bot.Turns))
+	sb.WriteString(ufmt.Sprintf("**A** = %s, %d gold · **B** = %s, %d gold · **$** = coin\n\n", m.Bot(0), snap.Gold[0], m.Bot(1), snap.Gold[1]))
 	sb.WriteString("```\n" + drawBoard(snap.Pos, snap.Coins) + "```\n\n")
 
 	nav := []string{}
@@ -179,11 +219,59 @@ func renderMatch(m *Match, turn int) string {
 	}
 	if turn > 0 {
 		sb.WriteString(ufmt.Sprintf("Turn %d: %s **%s**%s, %s **%s**%s\n\n",
-			turn, m.Bot(0), snap.Act[0].String(), stoleNote(snap.Stole[0]), m.Bot(1), snap.Act[1].String(), stoleNote(snap.Stole[1])))
+			turn, m.Bot(0), snap.Act[0].String(), eventNote(snap.Events, 0), m.Bot(1), snap.Act[1].String(), eventNote(snap.Events, 1)))
 	}
+
+	writeMoments(&sb, m)
 	sb.WriteString(ufmt.Sprintf("Bots: [%s](%s) · [%s](%s) · [Back to the arena](%s)\n",
 		m.Bot(0), link("bot/"+m.Bot(0)), m.Bot(1), link("bot/"+m.Bot(1)), link("")))
 	return sb.String()
+}
+
+// writeActions shows the buttons that move an unfinished match along.
+func writeActions(sb *strings.Builder, m *Match) {
+	id := strconv.Itoa(m.ID)
+	switch m.Status {
+	case Pending:
+		sb.WriteString(ufmt.Sprintf("Not played yet: [Play it](%s). If a bot keeps making it fail, [switch to step mode](%s).\n\n",
+			tx.Call("Play", "id", id), tx.Call("StartStepMode", "id", id)))
+	case Stepping:
+		sb.WriteString(ufmt.Sprintf("**Step mode:** waiting for **%s** to move, deadline block %d (now %d). [Submit the next move](%s) · [Finish in one go](%s)",
+			m.Bot(m.Waiting), m.Deadline, height(), tx.Call("SubmitMove", "id", id), tx.Call("Play", "id", id)))
+		if height() > m.Deadline {
+			sb.WriteString(ufmt.Sprintf(" · [Claim the forfeit](%s)", tx.Call("ClaimForfeit", "id", id)))
+		}
+		sb.WriteString("\n\n")
+	}
+}
+
+// writeMoments lists the turns where coins changed hands.
+func writeMoments(sb *strings.Builder, m *Match) {
+	var lines []string
+	for i, ev := range m.Game.Timeline() {
+		for side := 0; side < 2; side++ {
+			what := ""
+			switch {
+			case ev.Stole[side]:
+				what = "stole a coin from"
+			case ev.Parried[side]:
+				what = "parried and took a coin from"
+			}
+			if what != "" {
+				lines = append(lines, ufmt.Sprintf("- [Turn %d](%s): %s %s %s", i+1,
+					link(ufmt.Sprintf("match/%d/%d", m.ID, i+1)), m.Bot(side), what, m.Bot(1-side)))
+			}
+		}
+	}
+	if len(lines) == 0 {
+		return
+	}
+	sb.WriteString("## Key moments\n\n")
+	if len(lines) > 12 {
+		more := len(lines) - 12
+		lines = append(lines[:12], ufmt.Sprintf("- …and %d more", more))
+	}
+	sb.WriteString(strings.Join(lines, "\n") + "\n\n")
 }
 
 func signed(n int) string {
@@ -193,9 +281,12 @@ func signed(n int) string {
 	return strconv.Itoa(n)
 }
 
-func stoleNote(stole bool) string {
-	if stole {
+func eventNote(ev game.Events, side int) string {
+	switch {
+	case ev.Stole[side]:
 		return " (stole a coin)"
+	case ev.Parried[side]:
+		return " (parried and took a coin)"
 	}
 	return ""
 }
@@ -205,18 +296,16 @@ func drawBoard(pos [2]bot.Pos, coins []bot.Pos) string {
 	for y := 0; y < bot.Size; y++ {
 		for x := 0; x < bot.Size; x++ {
 			p := bot.Pos{x, y}
-			cell := "."
+			cell := "·"
 			for _, c := range coins {
 				if c == p {
 					cell = "$"
 				}
 			}
-			switch {
-			case pos[0] == p && pos[1] == p:
-				cell = "X"
-			case pos[0] == p:
+			switch p {
+			case pos[0]:
 				cell = "A"
-			case pos[1] == p:
+			case pos[1]:
 				cell = "B"
 			}
 			sb.WriteString(cell)

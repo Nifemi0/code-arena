@@ -31,6 +31,23 @@ func Brawler(s bot.State) bot.Action {
 	return bot.StepToward(s.Me, s.Enemy)
 }
 
+// Trickster collects coins and, when the enemy is next to it, alternates
+// between parrying and attacking so a predictable attacker walks into parries.
+func Trickster(s bot.State) bot.Action {
+	if bot.Adjacent(s.Me, s.Enemy) {
+		if s.Turn%2 == 0 && s.MyGold > 0 {
+			return bot.Defend
+		}
+		if s.EnemyGold > 0 {
+			return bot.Attack
+		}
+	}
+	if c, ok := s.NearestCoin(); ok {
+		return bot.StepToward(s.Me, c)
+	}
+	return bot.Defend
+}
+
 // Coward collects coins but runs from the enemy, and defends when cornered.
 func Coward(s bot.State) bot.Action {
 	if bot.Dist(s.Me, s.Enemy) <= 2 {

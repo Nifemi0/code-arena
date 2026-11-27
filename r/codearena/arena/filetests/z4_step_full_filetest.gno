@@ -26,28 +26,28 @@ func main(cur realm) {
 
 // Output:
 // after 10 moves: #2 hunter 1 - 1 coward (step mode, turn 5 of 50)
-// fast: #1 hunter 8 - 1 coward, hunter wins
-// mixed: #2 hunter 8 - 1 coward, hunter wins
+// fast: #1 hunter 13 - 12 coward, hunter wins
+// mixed: #2 hunter 16 - 10 coward, hunter wins (friendly)
 // # Match #2: hunter vs coward
 //
-// **#2 hunter 8 - 1 coward, hunter wins**
+// **#2 hunter 16 - 10 coward, hunter wins (friendly)**
 //
-// Rating change: hunter +14, coward -14
+// Friendly: these two bots had a rated match less than 1000 blocks before this one, so ratings don't change.
 //
-// ### After turn 3 of 50
+// ## After turn 3 of 50
 //
-// A = hunter (0 gold) · B = coward (0 gold) · $ = coin
+// **A** = hunter, 0 gold · **B** = coward, 0 gold · **$** = coin
 //
 // ```
-// . . . . . . . . .
-// . . A $ . . . . .
-// . . $ . . . . . .
-// . . . $ . . . $ .
-// . . . . $ . . . .
-// . $ . . . $ . . .
-// . . . . . . $ . .
-// . . . . . $ B . .
-// . . . . . . . . .
+// · · · · · · · · ·
+// · · A $ · · · · ·
+// · · $ · · · · · ·
+// · · · $ · · · $ ·
+// · · · · $ · · · ·
+// · $ · · · $ · · ·
+// · · · · · · $ · ·
+// · · · · · $ B · ·
+// · · · · · · · · ·
 // ```
 //
 // [« start](/r/codearena/arena:match/2/0) · [‹ prev](/r/codearena/arena:match/2/2) · [next ›](/r/codearena/arena:match/2/4) · [end »](/r/codearena/arena:match/2/50)

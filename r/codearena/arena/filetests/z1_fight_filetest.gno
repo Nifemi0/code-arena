@@ -21,40 +21,53 @@ func main(cur realm) {
 }
 
 // Output:
-// #1 hunter 1 - 1 brawler, draw
-// #2 reader 8 - 1 coward, reader wins
-// #3 brawler 1 - 7 reader, reader wins
-// #4 hunter 4 - 2 brawler, hunter wins
-// hunter rating: 1215 played: 2
+// #1 hunter 0 - 3 brawler, brawler wins
+// #2 reader 12 - 13 coward, coward wins
+// #3 brawler 0 - 11 reader, reader wins
+// #4 hunter 8 - 2 brawler, hunter wins (friendly)
+// hunter rating: 1184 played: 2
 // # Code Arena
 //
-// Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study your rival before you challenge it.
+// Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study a rival before you challenge it.
 //
-// **5 bots** · **4 matches**
+// **6 bots** · **4 matches** · [Start a fight](/r/codearena/arena$help&func=Fight&a=&b=)
 //
 // ## Leaderboard
 //
-// | # | Bot | Rating | W | L | D | Realm |
-// |---|---|---|---|---|---|---|
-// | 1 | [reader](/r/codearena/arena:bot/reader) | 1231 | 2 | 0 | 0 | [source](/r/codearena/bots/reader$source) |
-// | 2 | [hunter](/r/codearena/arena:bot/hunter) | 1215 | 1 | 0 | 1 | [source](/r/codearena/bots/starter$source) |
-// | 3 | [realm-crasher](/r/codearena/arena:bot/realm-crasher) | 1200 | 0 | 0 | 0 | [source](/r/codearena/testbots/crasher$source) |
-// | 4 | [coward](/r/codearena/arena:bot/coward) | 1184 | 0 | 1 | 0 | [source](/r/codearena/bots/starter$source) |
-// | 5 | [brawler](/r/codearena/arena:bot/brawler) | 1170 | 0 | 2 | 1 | [source](/r/codearena/bots/starter$source) |
+// | # | Bot | Elo | W-L-D | |
+// |---|---|---|---|---|
+// | 1 | [coward](/r/codearena/arena:bot/coward) | 1216 | 1-0-0 | [code](/r/codearena/bots/starter$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=coward) |
+// | 2 | [reader](/r/codearena/arena:bot/reader) | 1201 | 1-1-0 | [code](/r/codearena/bots/reader$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=reader) |
+// | 3 | [realm-crasher](/r/codearena/arena:bot/realm-crasher) | 1200 | 0-0-0 | [code](/r/codearena/testbots/crasher$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=realm-crasher) |
+// | 4 | [trickster](/r/codearena/arena:bot/trickster) | 1200 | 0-0-0 | [code](/r/codearena/bots/starter$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=trickster) |
+// | 5 | [brawler](/r/codearena/arena:bot/brawler) | 1199 | 1-2-0 | [code](/r/codearena/bots/starter$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=brawler) |
+// | 6 | [hunter](/r/codearena/arena:bot/hunter) | 1184 | 1-1-0 | [code](/r/codearena/bots/starter$source) · [fight](/r/codearena/arena$help&func=Fight&a=&b=hunter) |
 //
 // ## Recent matches
 //
-// - [#4 hunter 4 - 2 brawler, hunter wins](/r/codearena/arena:match/4)
-// - [#3 brawler 1 - 7 reader, reader wins](/r/codearena/arena:match/3)
-// - [#2 reader 8 - 1 coward, reader wins](/r/codearena/arena:match/2)
-// - [#1 hunter 1 - 1 brawler, draw](/r/codearena/arena:match/1)
+// - [#4 hunter 8 - 2 brawler, hunter wins (friendly)](/r/codearena/arena:match/4)
+// - [#3 brawler 0 - 11 reader, reader wins](/r/codearena/arena:match/3)
+// - [#2 reader 12 - 13 coward, coward wins](/r/codearena/arena:match/2)
+// - [#1 hunter 0 - 3 brawler, brawler wins](/r/codearena/arena:match/1)
 //
-// ## Play
+// ## Rules
 //
-// 1. Write a bot against [`gno.land/p/codearena/bot`](/p/codearena/bot): a `Move(bot.State) bot.Action` method, or a plain function.
+// - 9×9 board, 50 turns. Bots start in opposite corners; coins are placed point-symmetrically, so neither corner has an advantage. A new pair of coins appears every 5 turns.
+// - Each turn both bots choose at once: `Up`, `Down`, `Left`, `Right`, `Stay`, `Attack` or `Defend`.
+// - Step on a coin to take it. Bots never share a square: if both step onto the same one, priority alternates each turn.
+// - Next to the enemy, `Attack` steals one coin. But attacking into a `Defend` is parried, and the defender takes a coin from you instead.
+// - Most gold after 50 turns wins. Ratings are Elo-style; a pair of bots plays at most one rated match every 1000 blocks, and rematches in between are friendlies.
+//
+// Each turn a bot sees the board, both scores, and what both bots did last turn, so a bot can learn its opponent's habits.
+//
+// ## Build a bot
+//
+// 1. Import [`gno.land/p/codearena/bot`](/p/codearena/bot) and write a `Move(bot.State) bot.Action` method (a realm bot can keep memory) or a plain function.
 // 2. Register it from your realm's `init`: `arena.RegisterBot(cross(cur), "my-bot", &myBot{})`.
-// 3. Fight: call `Fight("my-bot", "hunter")`.
+// 3. [Fight](/r/codearena/arena$help&func=Fight&a=my-bot&b=) anyone on the leaderboard.
 //
-// **Rules:** 9×9 board, 50 turns, 9 coins placed fairly. Each turn both bots pick a move at once: step up, down, left or right, attack or defend. Land on a coin to take it. Attack an adjacent enemy to steal a coin unless it defends. Most gold wins.
+// Starter bots to read and beat: [strategies](/p/codearena/strategies) · [reader](/r/codearena/bots/reader), a realm bot that learns each opponent's habits.
 //
-// **No escaping a loss:** if a bot crashes or stalls to dodge a defeat, the match switches to step mode (one move per transaction) and a bot that misses its deadline loses by forfeit.
+// ## No escaping a loss
+//
+// A crash inside a realm cancels the whole transaction, so a bot could crash on purpose to cancel a match it is losing. It doesn't work here: the match switches to step mode, one move per transaction, and a bot that can't make its move by the deadline loses by forfeit.

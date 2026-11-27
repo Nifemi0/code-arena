@@ -14,8 +14,15 @@ import (
 	"gno.land/p/codearena/bot"
 )
 
-// CoinCount is how many coins a board starts with.
-const CoinCount = 9
+const (
+	// CoinCount is how many coins a board starts with.
+	CoinCount = 9
+	// RespawnEvery is how often (in turns) a new mirrored pair of coins
+	// appears, so the board never runs dry.
+	RespawnEvery = 5
+	// MaxCoins caps how many coins can be on the board at once.
+	MaxCoins = 12
+)
 
 // Game is one match in progress. Side 0 starts top-left, side 1 bottom-right.
 type Game struct {
@@ -29,14 +36,21 @@ type Game struct {
 	Moves string // two bytes per turn played: side 0's action, side 1's action
 }
 
+// Events is what happened in one turn besides the moves themselves.
+type Events struct {
+	Stole   [2]bool // side took a coin from the enemy with an attack
+	Parried [2]bool // side defended against an attack and took a coin back
+	Spawned int     // coins that appeared at the end of the turn
+}
+
 // Snapshot is the board after some turn, for replays.
 type Snapshot struct {
-	Turn  int
-	Pos   [2]bot.Pos
-	Gold  [2]int
-	Coins []bot.Pos
-	Act   [2]bot.Action // actions of this turn (zero at turn 0)
-	Stole [2]bool       // whether each side stole a coin this turn
+	Turn   int
+	Pos    [2]bot.Pos
+	Gold   [2]int
+	Coins  []bot.Pos
+	Act    [2]bot.Action // actions of this turn (zero at turn 0)
+	Events Events        // what happened this turn
 }
 
 func cell(p bot.Pos) int      { return p.X*bot.Size + p.Y }
@@ -121,6 +135,10 @@ func (g *Game) Over() bool { return g.Turn >= bot.Turns }
 // View is what side sees: a fresh copy of the board from its point of view.
 func (g *Game) View(matchID, side int) bot.State {
 	other := 1 - side
+	var last [2]bot.Action
+	if n := len(g.Moves); n >= 2 {
+		last = [2]bot.Action{bot.Action(g.Moves[n-2]), bot.Action(g.Moves[n-1])}
+	}
 	return bot.State{
 		Match:     matchID,
 		Turn:      g.Turn,
@@ -129,18 +147,27 @@ func (g *Game) View(matchID, side int) bot.State {
 		MyGold:    g.Gold(side),
 		EnemyGold: g.Gold(other),
 		Coins:     g.CoinList(),
+		MyLast:    last[side],
+		EnemyLast: last[other],
 	}
 }
 
-// Step plays one turn and reports whether each side stole a coin. The rules,
-// in order:
+// Step plays one turn and reports what happened. The rules, in order:
 //  1. Invalid actions count as Stay.
-//  2. Attacks: if the two bots are adjacent, an attacker steals one coin
-//     from the enemy unless the enemy defends (or has none). Both can steal.
-//  3. Moves: both bots move at the same time.
-//  4. Pickup: a bot on a coin takes it. If both land on the same coin,
-//     it is knocked away and nobody scores.
-func (g *Game) Step(a, b bot.Action) (stole [2]bool) {
+//  2. Fights, only when the two bots are adjacent:
+//     - Attack against anything but Defend steals one coin from the enemy.
+//     - Attack against Defend is parried: the defender takes one coin from
+//       the attacker instead.
+//     - Two attacks both land, so they cancel out.
+//     A bot with no gold has nothing to lose.
+//  3. Moves: both bots move at the same time, and never share a square. If
+//     both step onto the same square, the bot with priority this turn gets it
+//     (PriorityAt: side 0 on even turns, side 1 on odd turns) and the other
+//     stays put. A bot can't step into the other's square or swap with it.
+//  4. Pickup: a bot on a coin takes it.
+//  5. Every RespawnEvery turns a new mirrored pair of coins appears on free
+//     squares, up to MaxCoins on the board.
+func (g *Game) Step(a, b bot.Action) (ev Events) {
 	if g.Over() {
 		panic("game is over")
 	}
@@ -153,39 +180,106 @@ func (g *Game) Step(a, b bot.Action) (stole [2]bool) {
 	p := [2]bot.Pos{g.Pos(0), g.Pos(1)}
 	gold := [2]int{g.GoldA, g.GoldB}
 
-	adjacent := bot.Adjacent(p[0], p[1])
-	var stolen [2]int
-	for side := 0; side < 2; side++ {
-		other := 1 - side
-		if adjacent && act[side] == bot.Attack && act[other] != bot.Defend && gold[other] > 0 {
-			stolen[side] = 1
-			stole[side] = true
+	if bot.Adjacent(p[0], p[1]) {
+		var gain [2]int // coins each side takes from the other
+		for side := 0; side < 2; side++ {
+			other := 1 - side
+			if act[side] != bot.Attack {
+				continue
+			}
+			if act[other] == bot.Defend {
+				if gold[side] > 0 {
+					gain[other]++
+					ev.Parried[other] = true
+				}
+			} else if gold[other] > 0 {
+				gain[side]++
+				ev.Stole[side] = true
+			}
 		}
+		gold[0] += gain[0] - gain[1]
+		gold[1] += gain[1] - gain[0]
 	}
-	gold[0] += stolen[0] - stolen[1]
-	gold[1] += stolen[1] - stolen[0]
 
-	p[0] = bot.Apply(p[0], act[0])
-	p[1] = bot.Apply(p[1], act[1])
+	p = g.move(p, act)
 
 	coins := g.Coins
-	if p[0] == p[1] {
-		coins, _ = takeCoin(coins, p[0]) // knocked away, nobody scores
-	} else {
-		for side := 0; side < 2; side++ {
-			var got bool
-			if coins, got = takeCoin(coins, p[side]); got {
-				gold[side]++
-			}
+	for side := 0; side < 2; side++ {
+		var got bool
+		if coins, got = takeCoin(coins, p[side]); got {
+			gold[side]++
 		}
 	}
 
 	g.CellA, g.CellB = cell(p[0]), cell(p[1])
 	g.GoldA, g.GoldB = gold[0], gold[1]
-	g.Coins = coins
 	g.Moves += string([]byte{byte(act[0]), byte(act[1])})
 	g.Turn++
-	return stole
+	if g.Turn%RespawnEvery == 0 && g.Turn < bot.Turns {
+		before := len(coins)
+		coins = g.spawn(coins, p)
+		ev.Spawned = len(coins) - before
+	}
+	g.Coins = coins
+	return ev
+}
+
+// PriorityAt is the side that wins a contested square on turn t.
+func PriorityAt(t int) int { return t % 2 }
+
+// move resolves both moves so the bots never share a square.
+func (g *Game) move(p [2]bot.Pos, act [2]bot.Action) [2]bot.Pos {
+	t := [2]bot.Pos{bot.Apply(p[0], act[0]), bot.Apply(p[1], act[1])}
+	if t[0] == p[1] && t[1] == p[0] {
+		return p // swapping places: both blocked
+	}
+	if t[0] == t[1] {
+		// both want the same square, or one steps into a bot that stays
+		mover0, mover1 := t[0] != p[0], t[1] != p[1]
+		switch {
+		case mover0 && mover1:
+			loser := 1 - PriorityAt(g.Turn)
+			t[loser] = p[loser]
+		case mover0:
+			t[0] = p[0]
+		default:
+			t[1] = p[1]
+		}
+	}
+	// a bot stepping into the square the other one keeps is blocked
+	if t[0] == t[1] {
+		if t[0] != p[0] {
+			t[0] = p[0]
+		} else {
+			t[1] = p[1]
+		}
+	}
+	return t
+}
+
+// spawn adds one mirrored pair of coins on free squares, chosen from the seed
+// and the turn so replays are exact.
+func (g *Game) spawn(coins string, bots [2]bot.Pos) string {
+	if len(coins)+2 > MaxCoins {
+		return coins
+	}
+	r := uint32(g.Seed)*2654435761 + uint32(g.Turn)*40503 + 7
+	for tries := 0; tries < 30; tries++ {
+		r = r*1103515245 + 12345
+		x := int((r >> 8) % bot.Size)
+		r = r*1103515245 + 12345
+		y := int((r >> 8) % bot.Size)
+		p := bot.Pos{x, y}
+		m := bot.Pos{bot.Size - 1 - x, bot.Size - 1 - y}
+		if p == m || p == bots[0] || p == bots[1] || m == bots[0] || m == bots[1] {
+			continue
+		}
+		if strings.IndexByte(coins, coinByte(p)) >= 0 || strings.IndexByte(coins, coinByte(m)) >= 0 {
+			continue
+		}
+		return coins + string([]byte{coinByte(p), coinByte(m)})
+	}
+	return coins
 }
 
 func takeCoin(coins string, p bot.Pos) (string, bool) {
@@ -206,6 +300,17 @@ func (g *Game) Winner() int {
 	return -1
 }
 
+// Timeline replays the match once and returns what happened on each turn:
+// element i is turn i+1.
+func (g *Game) Timeline() []Events {
+	r := New(g.Seed)
+	out := make([]Events, 0, g.Turn)
+	for i := 0; i < g.Turn; i++ {
+		out = append(out, r.Step(bot.Action(g.Moves[2*i]), bot.Action(g.Moves[2*i+1])))
+	}
+	return out
+}
+
 // At rebuilds the board after turn t (0 is the starting board) by replaying
 // the recorded moves on a fresh board with the same seed.
 func (g *Game) At(t int) Snapshot {
@@ -219,7 +324,7 @@ func (g *Game) At(t int) Snapshot {
 	var s Snapshot
 	for i := 0; i < t; i++ {
 		a, b := bot.Action(g.Moves[2*i]), bot.Action(g.Moves[2*i+1])
-		s.Stole = r.Step(a, b)
+		s.Events = r.Step(a, b)
 		s.Act = [2]bot.Action{a, b}
 	}
 	s.Turn = t

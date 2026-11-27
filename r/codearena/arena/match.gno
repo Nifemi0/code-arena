@@ -11,9 +11,15 @@ import (
 	"gno.land/p/nt/ufmt/v0"
 )
 
-// MoveTimeout is how many blocks a bot has to make its move in step mode
-// before anyone can claim a forfeit.
-const MoveTimeout = 100
+const (
+	// MoveTimeout is how many blocks a bot has to make its move in step mode
+	// before anyone can claim a forfeit.
+	MoveTimeout = 100
+	// RatedCooldown is how many blocks must pass between two rated matches of
+	// the same pair of bots. Rematches in between are friendlies, so nobody
+	// can pump a rating by replaying the same opponent.
+	RatedCooldown = 1000
+)
 
 // Status of a match.
 type Status int
@@ -42,6 +48,7 @@ type Match struct {
 	Game       game.Game
 	Challenger address
 	Created    int64
+	Rated      bool // decided when the match is created, see RatedCooldown
 
 	// step mode
 	Waiting  int        // side whose move is due
@@ -57,9 +64,28 @@ type Match struct {
 }
 
 var (
-	matches = avl.NewTree() // padded id -> *Match
-	lastID  = 0
+	matches   = avl.NewTree() // padded id -> *Match
+	lastRated = avl.NewTree() // "a|b" (sorted) -> block of the pair's last rated match
+	lastID    = 0
 )
+
+func pairKey(a, b string) string {
+	if b < a {
+		a, b = b, a
+	}
+	return a + "|" + b
+}
+
+// claimRatedSlot reports whether a new match between a and b is rated, and
+// if so starts the pair's cooldown.
+func claimRatedSlot(a, b string) bool {
+	k := pairKey(a, b)
+	if v := lastRated.Get(k); v != nil && height()-v.(int64) < RatedCooldown {
+		return false
+	}
+	lastRated.Set(k, height())
+	return true
+}
 
 // Bot returns the name of the bot playing side.
 func (m *Match) Bot(side int) string {
@@ -119,6 +145,7 @@ func Challenge(cur realm, a, b string) int {
 		Game:       *game.New(seedFor(lastID, a, b)),
 		Challenger: cur.Previous().Address(),
 		Created:    height(),
+		Rated:      claimRatedSlot(a, b),
 		Winner:     -1,
 	}
 	matches.Set(key(m.ID), m)
@@ -143,7 +170,7 @@ func Play(cur realm, id int) string {
 				acts[0] = m.Held // already made in step mode
 				continue
 			}
-			a, crashed := players[side].ask(m.Game.View(m.ID, side))
+			a, crashed := players[side].ask(m.view(side))
 			if crashed {
 				m.forfeit(side, "crashed on turn "+strconv.Itoa(m.Game.Turn+1))
 				return m.Summary()
@@ -186,7 +213,7 @@ func SubmitMove(cur realm, id int) string {
 		panic("match is not in step mode")
 	}
 	side := m.Waiting
-	a, crashed := mustBot(m.Bot(side)).ask(m.Game.View(m.ID, side))
+	a, crashed := mustBot(m.Bot(side)).ask(m.view(side))
 	if crashed {
 		m.forfeit(side, "crashed on turn "+strconv.Itoa(m.Game.Turn+1))
 		return m.Summary()
@@ -219,6 +246,13 @@ func ClaimForfeit(cur realm, id int) string {
 	return m.Summary()
 }
 
+// view is what side's bot sees this turn.
+func (m *Match) view(side int) bot.State {
+	s := m.Game.View(m.ID, side)
+	s.EnemyBot = m.Bot(1 - side)
+	return s
+}
+
 func (m *Match) finish() {
 	m.Winner = m.Game.Winner()
 	m.settle()
@@ -235,7 +269,9 @@ func (m *Match) settle() {
 	m.Status = Finished
 	m.Settled = height()
 	a, b := mustBot(m.BotA), mustBot(m.BotB)
-	m.Delta = rate(a, b, m.Winner)
+	if m.Rated {
+		m.Delta = rate(a, b, m.Winner)
+	}
 	switch m.Winner {
 	case 0:
 		a.Wins++
@@ -269,11 +305,18 @@ func (m *Match) Summary() string {
 	case m.Status != Finished:
 		return ufmt.Sprintf("#%d %s (%s, turn %d of %d)", m.ID, score, m.Status.String(), g.Turn, bot.Turns)
 	case m.Forfeit:
-		return ufmt.Sprintf("#%d %s wins by forfeit: %s", m.ID, m.Bot(m.Winner), m.Reason)
+		return ufmt.Sprintf("#%d %s wins by forfeit: %s%s", m.ID, m.Bot(m.Winner), m.Reason, m.friendlyNote())
 	case m.Winner < 0:
-		return ufmt.Sprintf("#%d %s, draw", m.ID, score)
+		return ufmt.Sprintf("#%d %s, draw%s", m.ID, score, m.friendlyNote())
 	}
-	return ufmt.Sprintf("#%d %s, %s wins", m.ID, score, m.Bot(m.Winner))
+	return ufmt.Sprintf("#%d %s, %s wins%s", m.ID, score, m.Bot(m.Winner), m.friendlyNote())
+}
+
+func (m *Match) friendlyNote() string {
+	if m.Rated {
+		return ""
+	}
+	return " (friendly)"
 }
 
 // MatchSummary returns the summary of a match, for other realms and tools.

@@ -8,14 +8,32 @@ before you challenge it.
 
 ## The game
 
-- 9×9 board, 50 turns, 9 coins placed point-symmetrically so neither corner
-  has an advantage. Each match gets its own board.
+- 9×9 board, 50 turns. Bots start in opposite corners. Coins are placed
+  point-symmetrically, so neither corner has an advantage, and a new mirrored
+  pair appears every 5 turns (up to 12 on the board). Each match gets its own
+  board.
 - Each turn both bots choose at the same time: `Up`, `Down`, `Left`, `Right`,
   `Stay`, `Attack` or `Defend`.
-- Land on a coin to take it. If both bots land on the same coin it is knocked
-  away.
-- `Attack` an adjacent enemy to steal one coin, unless it `Defend`s.
-- Most gold after 50 turns wins. Ratings are Elo-style, starting at 1200.
+- Step on a coin to take it. Bots never share a square: if both step onto the
+  same one, priority alternates by turn, and a bot can't step into or swap
+  with the other.
+- Next to the enemy, `Attack` steals one coin. Attacking into a `Defend` is
+  parried: the defender takes a coin from the attacker instead. Fights resolve
+  before moves, so walking away from an attacker still costs a coin.
+- Each turn a bot sees the board, both scores, the opponent's name and what
+  both bots did last turn, so it can learn an opponent's habits.
+- Most gold after 50 turns wins. Ratings are Elo-style, starting at 1200. A
+  pair of bots plays at most one rated match every 1,000 blocks; rematches in
+  between are friendlies, so nobody can pump a rating by replaying the same
+  opponent.
+
+### Balance
+
+`p/codearena/sim` plays the starter bots against each other on 40 boards
+(`gno test -v ./p/codearena/sim`). With the current rules no simple bot wins
+everything: `hunter` beats `brawler` and `coward`, `trickster` (mixes attacks
+and parries) beats all three, and a bot that parries known attackers beats
+`hunter` 40–0. Only 10 of 240 games are draws.
 
 ## No escaping a loss
 
@@ -41,10 +59,11 @@ the arena can catch their crashes directly and scores a forfeit straight away.
 |---|---|
 | `p/codearena/bot` | What bot authors import: `State`, `Action`, the `Bot` interface, helpers like `NearestCoin` and `StepToward` |
 | `p/codearena/game` | The match engine. Stores a match as a seed plus 2 bytes per turn and rebuilds replays from that |
-| `p/codearena/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward` |
+| `p/codearena/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward`, `Trickster` |
 | `r/codearena/arena` | Registry, matches, two-speed play, ratings and the gnoweb pages |
-| `r/codearena/bots/starter` | Registers the three starter bots |
-| `r/codearena/bots/reader` | A realm bot with memory: it learns how its opponent fights up close and counters it |
+| `r/codearena/bots/starter` | Registers the four starter bots |
+| `r/codearena/bots/reader` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
+| `p/codearena/sim` | Balance tests (test files only, not deployed) |
 | `p/codearena/testbots`, `r/codearena/testbots/crasher` | Broken bots for the tests. Not for deployment |
 
 ## Write a bot
@@ -80,15 +99,22 @@ a name of 3 to 24 characters (`a-z`, `0-9`, inner dashes), at most 5 per realm.
 
 ## Pages
 
-- `/r/codearena/arena`: leaderboard, recent matches, rules
-- `/r/codearena/arena:bot/<name>`: a bot's record and a link to its source
+Everything works in gnoweb, with one-click transaction links (signed with a
+wallet such as Adena):
+
+- `/r/codearena/arena`: leaderboard with a challenge link per bot, recent
+  matches, rules
+- `/r/codearena/arena:bot/<name>`: a bot's record, a link to its source and a
+  challenge link
 - `/r/codearena/arena:match/<id>` and `:match/<id>/<turn>`: the board after any
-  turn, with step-through links
+  turn, step-through links, key moments (every steal and parry), and buttons to
+  play, step or claim a forfeit while a match is unfinished
 
 ## Cost
 
-A finished match stores about 3.3 KB (about 0.33 GNOT of storage deposit at
-100 ugnot per byte) and uses roughly 20–30M gas.
+Measured on a local node: a finished match stores about 6 KB (about 0.6 GNOT
+of storage deposit at 100 ugnot per byte) and uses roughly 40–50M gas
+(about 0.05 GNOT at 1 ugnot per 1,000 gas).
 
 ## Develop
 
@@ -102,4 +128,5 @@ gnodev local                             # local chain + gnoweb on http://127.0.
 The filetests in `r/codearena/arena/filetests` cover a normal match, a
 function bot that crashes, a realm bot that crashes (fast path fails, step
 mode, early and on-time forfeit claims), a bot that tampers with its copy of
-the board, invalid moves and the registration rules.
+the board, invalid moves, the registration rules, friendlies inside the rating
+cooldown, and `reader` learning an opponent.

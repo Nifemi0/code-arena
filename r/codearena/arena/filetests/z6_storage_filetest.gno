@@ -13,4 +13,4 @@ func main(cur realm) {
 }
 
 // Output:
-// #1 hunter 8 - 1 coward, hunter wins
+// #1 hunter 13 - 12 coward, hunter wins

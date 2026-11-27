@@ -57,34 +57,106 @@ func TestAttackDefendAndSteal(t *testing.T) {
 	g := New(1)
 	set(g, bot.Pos{4, 4}, bot.Pos{4, 5}, 2, 3)
 
-	g.Step(bot.Attack, bot.Defend)
-	if g.GoldA != 2 || g.GoldB != 3 {
-		t.Fatal("defend should block")
+	if ev := g.Step(bot.Attack, bot.Defend); !ev.Parried[1] || g.GoldA != 1 || g.GoldB != 4 {
+		t.Fatalf("defend should parry and take a coin back: %d-%d", g.GoldA, g.GoldB)
 	}
-	if stole := g.Step(bot.Attack, bot.Stay); !stole[0] || g.GoldA != 3 || g.GoldB != 2 {
+	if ev := g.Step(bot.Attack, bot.Stay); !ev.Stole[0] || g.GoldA != 2 || g.GoldB != 3 {
 		t.Fatal("attack should steal")
 	}
 	g.Step(bot.Attack, bot.Attack)
-	if g.GoldA != 3 || g.GoldB != 2 {
+	if g.GoldA != 2 || g.GoldB != 3 {
 		t.Fatal("mutual attacks cancel out")
 	}
 	set(g, bot.Pos{0, 0}, bot.Pos{5, 5}, 3, 2)
-	g.Step(bot.Attack, bot.Stay)
+	g.Step(bot.Attack, bot.Defend)
 	if g.GoldA != 3 || g.GoldB != 2 {
 		t.Fatal("attack out of range must do nothing")
 	}
 	set(g, bot.Pos{4, 4}, bot.Pos{4, 5}, 0, 0)
-	if stole := g.Step(bot.Attack, bot.Stay); stole[0] {
+	if ev := g.Step(bot.Attack, bot.Stay); ev.Stole[0] {
 		t.Fatal("nothing to steal from an empty enemy")
+	}
+	set(g, bot.Pos{4, 4}, bot.Pos{4, 5}, 0, 3)
+	if ev := g.Step(bot.Attack, bot.Defend); ev.Parried[1] || g.GoldB != 3 {
+		t.Fatal("parrying an attacker with no gold takes nothing")
 	}
 }
 
-func TestSameSquareKnocksCoinAway(t *testing.T) {
+func TestBotsNeverShareASquare(t *testing.T) {
+	// both step onto the same coin: priority alternates by turn
 	g := New(1)
 	set(g, bot.Pos{3, 4}, bot.Pos{5, 4}, 0, 0, bot.Pos{4, 4})
+	g.Step(bot.Right, bot.Left) // turn 0: side 0 has priority
+	if g.Pos(0) != (bot.Pos{4, 4}) || g.Pos(1) != (bot.Pos{5, 4}) || g.GoldA != 1 || g.GoldB != 0 {
+		t.Fatalf("turn 0 contest: %v %v gold %d-%d", g.Pos(0), g.Pos(1), g.GoldA, g.GoldB)
+	}
+	set(g, bot.Pos{3, 4}, bot.Pos{5, 4}, 0, 0, bot.Pos{4, 4})
+	g.Step(bot.Right, bot.Left) // turn 1: side 1 has priority
+	if g.Pos(1) != (bot.Pos{4, 4}) || g.Pos(0) != (bot.Pos{3, 4}) || g.GoldB != 1 {
+		t.Fatalf("turn 1 contest: %v %v", g.Pos(0), g.Pos(1))
+	}
+	// stepping into a bot that stays is blocked
+	set(g, bot.Pos{3, 4}, bot.Pos{4, 4}, 0, 0)
+	g.Step(bot.Right, bot.Stay)
+	if g.Pos(0) != (bot.Pos{3, 4}) {
+		t.Fatal("moved into an occupied square")
+	}
+	// swapping places is blocked
 	g.Step(bot.Right, bot.Left)
-	if g.GoldA != 0 || g.GoldB != 0 || g.Coins != "" {
-		t.Fatalf("got gold %d-%d coins %q", g.GoldA, g.GoldB, g.Coins)
+	if g.Pos(0) != (bot.Pos{3, 4}) || g.Pos(1) != (bot.Pos{4, 4}) {
+		t.Fatal("bots swapped places")
+	}
+	// following a bot that moves away is fine
+	g.Step(bot.Right, bot.Right)
+	if g.Pos(0) != (bot.Pos{4, 4}) || g.Pos(1) != (bot.Pos{5, 4}) {
+		t.Fatalf("follow failed: %v %v", g.Pos(0), g.Pos(1))
+	}
+	// whatever the moves, they never overlap
+	acts := []bot.Action{bot.Up, bot.Down, bot.Left, bot.Right, bot.Stay}
+	h := New(2)
+	for i := 0; !h.Over(); i++ {
+		h.Step(acts[i%5], acts[(i*3+1)%5])
+		if h.Pos(0) == h.Pos(1) {
+			t.Fatalf("overlap on turn %d", h.Turn)
+		}
+	}
+}
+
+func TestRespawnKeepsBoardAliveAndFair(t *testing.T) {
+	g := New(4)
+	for !g.Over() {
+		before := len(g.Coins)
+		ev := g.Step(bot.Stay, bot.Stay)
+		if g.Turn%RespawnEvery == 0 && g.Turn < bot.Turns && before <= MaxCoins-2 && ev.Spawned != 2 {
+			t.Fatalf("turn %d: expected a pair to spawn", g.Turn)
+		}
+		coins := g.CoinList()
+		if len(coins) > MaxCoins {
+			t.Fatalf("turn %d: %d coins", g.Turn, len(coins))
+		}
+		for _, c := range coins {
+			if !containsPos(coins, bot.Pos{bot.Size - 1 - c.X, bot.Size - 1 - c.Y}) {
+				t.Fatalf("turn %d: coin %v has no mirror", g.Turn, c)
+			}
+		}
+	}
+	// a hungry bot keeps finding coins all game long
+	h := New(4)
+	lastPickup := 0
+	for !h.Over() {
+		s := h.View(0, 0)
+		a := bot.Stay
+		if c, ok := s.NearestCoin(); ok {
+			a = bot.StepToward(s.Me, c)
+		}
+		before := h.GoldA
+		h.Step(a, bot.Stay)
+		if h.GoldA > before {
+			lastPickup = h.Turn
+		}
+	}
+	if lastPickup < 40 {
+		t.Fatalf("coins ran out too early: last pickup on turn %d", lastPickup)
 	}
 }
 
@@ -134,5 +206,9 @@ func TestViewIsACopy(t *testing.T) {
 	}
 	if v.Me != g.Pos(1) || v.Enemy != g.Pos(0) || v.Match != 7 {
 		t.Fatal("view from side 1 is wrong")
+	}
+	g.Step(bot.Defend, bot.Attack)
+	if v := g.View(7, 1); v.MyLast != bot.Attack || v.EnemyLast != bot.Defend {
+		t.Fatal("last actions wrong")
 	}
 }

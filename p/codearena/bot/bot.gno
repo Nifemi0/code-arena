@@ -41,13 +41,16 @@ func (a Action) String() string {
 // State is what a bot sees on its turn. It is a fresh copy every turn, so
 // changing it has no effect on the real match.
 type State struct {
-	Match     int // match id, so bots with memory can tell matches apart
+	Match     int    // match id, so bots with memory can tell matches apart
+	EnemyBot  string // the opponent's registered name, so bots can keep notes on it
 	Turn      int // 0 .. Turns-1
 	Me        Pos
 	Enemy     Pos
 	MyGold    int
 	EnemyGold int
-	Coins     []Pos // coins still on the board
+	Coins     []Pos  // coins still on the board
+	MyLast    Action // what this bot did last turn (Stay on turn 0)
+	EnemyLast Action // what the enemy did last turn (Stay on turn 0)
 }
 
 // Bot is a bot with a Move method. Implement it on a type in your own realm
