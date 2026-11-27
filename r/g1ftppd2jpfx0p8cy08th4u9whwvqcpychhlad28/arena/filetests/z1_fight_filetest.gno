@@ -30,11 +30,13 @@ func main(cur realm) {
 //
 // Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study a rival before you challenge it.
 //
-// **6 bots** · **4 matches** · [Start a fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=)
+// **6 bots** · **4 matches** · **0 tournaments** · [Start a fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=)
 //
-// ## Leaderboard
+// ## Season 1 leaderboard
 //
-// | # | Bot | Elo | W-L-D | |
+// Ends at block 720123 (about 30 days). Ratings reset each season; the top 10 is kept. [Past seasons](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:seasons)
+//
+// | # | Bot | Elo | Season W-L-D | |
 // |---|---|---|---|---|
 // | 1 | [coward](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/coward) | 1216 | 1-0-0 | [code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter$source) · [fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=coward) |
 // | 2 | [reader](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/reader) | 1201 | 1-1-0 | [code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader$source) · [fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=reader) |
@@ -42,6 +44,12 @@ func main(cur realm) {
 // | 4 | [trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/trickster) | 1200 | 0-0-0 | [code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter$source) · [fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=trickster) |
 // | 5 | [brawler](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/brawler) | 1199 | 1-2-0 | [code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter$source) · [fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=brawler) |
 // | 6 | [hunter](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/hunter) | 1184 | 1-1-0 | [code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter$source) · [fight](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=hunter) |
+//
+// ## Tournaments
+//
+// No tournaments yet.
+//
+// [Open a tournament](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=CreateTournament&capacity=8&name=) · [All tournaments](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:tournaments)
 //
 // ## Recent matches
 //

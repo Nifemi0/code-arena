@@ -50,6 +50,8 @@ type Match struct {
 	Challenger address
 	Created    int64
 	Rated      bool // decided when the match is created, see RatedCooldown
+	Season     int  // season the match was created in
+	Tournament int  // tournament id, 0 for a normal challenge
 
 	// step mode
 	Waiting  int        // side whose move is due
@@ -155,8 +157,12 @@ func newMatch(cur realm, a, b string) *Match {
 	if a == b {
 		panic("a bot can't fight itself")
 	}
-	mustBot(a)
-	mustBot(b)
+	for _, name := range []string{a, b} {
+		if mustBot(name).Retired {
+			panic(name + " is retired")
+		}
+	}
+	rollSeason()
 	lastID++
 	m := &Match{
 		ID:         lastID,
@@ -167,6 +173,7 @@ func newMatch(cur realm, a, b string) *Match {
 		Challenger: cur.Previous().Address(),
 		Created:    height(),
 		Rated:      claimRatedSlot(a, b),
+		Season:     season,
 		Winner:     -1,
 	}
 	emit("MatchCreated", "id", strconv.Itoa(m.ID), "a", a, "b", b)
@@ -296,6 +303,7 @@ func (m *Match) forfeit(loser int, reason string) {
 }
 
 func (m *Match) settle() {
+	rollSeason()
 	m.Status = Finished
 	m.Settled = height()
 	a, b := mustBot(m.BotA), mustBot(m.BotB)
@@ -305,19 +313,25 @@ func (m *Match) settle() {
 	switch m.Winner {
 	case 0:
 		a.Wins++
+		a.SeasonWins++
 		b.Losses++
+		b.SeasonLosses++
 		if m.Forfeit {
 			b.Forfeits++
 		}
 	case 1:
 		b.Wins++
+		b.SeasonWins++
 		a.Losses++
+		a.SeasonLosses++
 		if m.Forfeit {
 			a.Forfeits++
 		}
 	default:
 		a.Draws++
+		a.SeasonDraws++
 		b.Draws++
+		b.SeasonDraws++
 	}
 	winner := "draw"
 	if m.Winner >= 0 {

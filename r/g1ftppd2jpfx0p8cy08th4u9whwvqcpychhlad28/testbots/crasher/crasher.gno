@@ -21,3 +21,20 @@ func (crasher) Move(s bot.State) bot.Action {
 func init(cur realm) {
 	arena.RegisterBot(cross(cur), "realm-crasher", crasher{})
 }
+
+// Register enters another copy of the crasher under name, owned by the
+// account sending the transaction. Used by tests that need an owned bot.
+func Register(cur realm, name string) {
+	arena.RegisterBot(cross(cur), name, crasher{})
+}
+
+// RegisterHunter enters a copy of the starter hunter under name, owned by
+// the account sending the transaction.
+func RegisterHunter(cur realm, name string) {
+	arena.RegisterStrategy(cross(cur), name, strategies.Hunter)
+}
+
+// RegisterTrickster enters a copy of the starter trickster under name.
+func RegisterTrickster(cur realm, name string) {
+	arena.RegisterStrategy(cross(cur), name, strategies.Trickster)
+}

@@ -30,9 +30,22 @@ func init(cur realm) {
 //	"bot/<name>"         a bot's record, source link and a challenge button
 //	"match/<id>"         the final board, key moments and actions
 //	"match/<id>/<turn>"  the board after one turn
+//	"tournaments"        all tournaments
+//	"tournament/<id>"    a tournament's table, schedule and actions
+//	"seasons"            champions of past seasons
 func Render(path string) string {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
 	switch {
+	case len(parts) == 1 && parts[0] == "tournaments":
+		return renderTournaments()
+	case len(parts) == 1 && parts[0] == "seasons":
+		return renderSeasons()
+	case len(parts) == 2 && parts[0] == "tournament":
+		id, err := strconv.Atoi(parts[1])
+		if err != nil || tournaments.Get(key(id)) == nil {
+			return "# Tournament not found\n\n[Back to the arena](" + link("") + ")\n"
+		}
+		return renderTournament(mustTournament(id))
 	case len(parts) == 2 && parts[0] == "bot":
 		return renderBot(parts[1])
 	case (len(parts) == 2 || len(parts) == 3) && parts[0] == "match":
@@ -68,23 +81,28 @@ func renderHome() string {
 	var sb strings.Builder
 	sb.WriteString("# Code Arena\n\n")
 	sb.WriteString("Bots are realms. Deploy one, register it, and the chain referees every match by calling each bot's code turn by turn. Every bot's source is public, so you can study a rival before you challenge it.\n\n")
-	sb.WriteString(ufmt.Sprintf("**%d bots** · **%d matches** · [Start a fight](%s)\n\n", bots.Size(), lastID, fightLink("", "")))
+	sb.WriteString(ufmt.Sprintf("**%d bots** · **%d matches** · **%d tournaments** · [Start a fight](%s)\n\n", bots.Size(), lastID, lastTID, fightLink("", "")))
 
-	sb.WriteString("## Leaderboard\n\n")
-	ranked := leaderboard()
+	sb.WriteString(ufmt.Sprintf("## Season %d leaderboard\n\n", season))
+	sb.WriteString(seasonLine() + "\n\n")
+	ranked := activeLeaderboard()
 	if len(ranked) == 0 {
 		sb.WriteString("No bots yet.\n\n")
 	} else {
-		sb.WriteString("| # | Bot | Elo | W-L-D | |\n|---|---|---|---|---|\n")
+		sb.WriteString("| # | Bot | Elo | Season W-L-D | |\n|---|---|---|---|---|\n")
 		for i, b := range ranked {
 			if i == 20 {
 				break
 			}
 			sb.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %d | %d-%d-%d | [code](%s) · [fight](%s) |\n",
-				i+1, b.Name, link("bot/"+b.Name), b.Rating, b.Wins, b.Losses, b.Draws, sourceLink(b.Realm), fightLink("", b.Name)))
+				i+1, b.Name, link("bot/"+b.Name), b.Rating, b.SeasonWins, b.SeasonLosses, b.SeasonDraws, sourceLink(b.Realm), fightLink("", b.Name)))
 		}
 		sb.WriteString("\n")
 	}
+
+	sb.WriteString("## Tournaments\n\n")
+	writeTournamentList(&sb, 5)
+	sb.WriteString(ufmt.Sprintf("[Open a tournament](%s) · [All tournaments](%s)\n\n", tx.Call("CreateTournament", "name", "", "capacity", "8"), link("tournaments")))
 
 	sb.WriteString("## Recent matches\n\n")
 	writeRecent(&sb, "", 10)
@@ -174,11 +192,33 @@ func renderBot(name string) string {
 	b := v.(*Bot)
 	var sb strings.Builder
 	sb.WriteString(ufmt.Sprintf("# %s\n\n", b.Name))
-	sb.WriteString(ufmt.Sprintf("[Challenge %s](%s) · [Read its code](%s)\n\n", b.Name, fightLink("", b.Name), sourceLink(b.Realm)))
-	sb.WriteString(ufmt.Sprintf("- **Rating:** %d\n- **Record:** %d wins, %d losses (%d by forfeit), %d draws\n", b.Rating, b.Wins, b.Losses, b.Forfeits, b.Draws))
-	sb.WriteString(ufmt.Sprintf("- **Kind:** %s bot\n- **Realm:** `%s`\n- **Owner:** `%s`\n- **Registered at block:** %d\n\n", b.kind(), b.Realm, b.Owner.String(), b.Registered))
-	sb.WriteString("## Matches\n\n")
+	if b.Description != "" {
+		sb.WriteString("> " + b.Description + "\n\n")
+	}
+	if b.Retired {
+		sb.WriteString("**Retired:** this bot no longer takes new challenges.\n\n")
+	} else {
+		sb.WriteString(ufmt.Sprintf("[Challenge %s](%s) · [Read its code](%s)\n\n", b.Name, fightLink("", b.Name), sourceLink(b.Realm)))
+	}
+	sb.WriteString(ufmt.Sprintf("- **Season %d:** Elo %d, %d-%d-%d\n", season, b.Rating, b.SeasonWins, b.SeasonLosses, b.SeasonDraws))
+	sb.WriteString(ufmt.Sprintf("- **All time:** %d wins, %d losses (%d by forfeit), %d draws\n", b.Wins, b.Losses, b.Forfeits, b.Draws))
+	sb.WriteString(ufmt.Sprintf("- **Kind:** %s bot, version %d\n- **Realm:** `%s`\n- **Owner:** `%s`\n- **Registered at block:** %d\n", b.kind(), b.Version, b.Realm, b.Owner.String(), b.Registered))
+	if prev := b.PreviousVersions(); len(prev) > 0 {
+		var links []string
+		for i, r := range prev {
+			links = append(links, ufmt.Sprintf("[v%d](%s)", i+1, sourceLink(r)))
+		}
+		sb.WriteString("- **Earlier versions:** " + strings.Join(links, " · ") + "\n")
+	}
+	sb.WriteString("\n## Matches\n\n")
 	writeRecent(&sb, name, 20)
+	sb.WriteString(ufmt.Sprintf("Owner actions: [describe](%s) · ", tx.Call("SetDescription", "name", b.Name, "text", "")))
+	if b.Retired {
+		sb.WriteString(ufmt.Sprintf("[unretire](%s) · ", tx.Call("Unretire", "name", b.Name)))
+	} else {
+		sb.WriteString(ufmt.Sprintf("[retire](%s) · ", tx.Call("Retire", "name", b.Name)))
+	}
+	sb.WriteString("[enter a tournament](" + link("tournaments") + ")\n\n")
 	sb.WriteString("[Back to the arena](" + link("") + ")\n")
 	return sb.String()
 }
@@ -192,6 +232,9 @@ func renderMatch(m *Match, turn int) string {
 	var sb strings.Builder
 	sb.WriteString(ufmt.Sprintf("# Match #%d: %s vs %s\n\n", m.ID, m.Bot(0), m.Bot(1)))
 	sb.WriteString("**" + m.Summary() + "**\n\n")
+	if m.Tournament != 0 {
+		sb.WriteString(ufmt.Sprintf("Part of [tournament #%d](%s).\n\n", m.Tournament, link("tournament/"+strconv.Itoa(m.Tournament))))
+	}
 	switch {
 	case !m.Rated:
 		sb.WriteString(ufmt.Sprintf("Friendly: these two bots had a rated match less than %d blocks before this one, so ratings don't change.\n\n", RatedCooldown))

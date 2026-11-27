@@ -22,7 +22,7 @@ const (
 	recSep     = "\x1e" // record separator inside a bucket
 	sep        = "\x1f" // field separator; never appears in names or reasons
 	byteOffset = 40     // coins (0-80) and moves (0-6) are shifted into printable bytes
-	codecV1    = "1"
+	codecV2    = "2"
 )
 
 func shift(raw string) string {
@@ -53,19 +53,20 @@ func flag(b bool) string {
 func (m *Match) encode() string {
 	g := &m.Game
 	return strings.Join([]string{
-		codecV1,
+		codecV2,
 		m.BotA, m.BotB, itoa(int(m.Status)),
 		itoa(g.Seed), itoa(g.Turn), itoa(g.CellA), itoa(g.CellB), itoa(g.GoldA), itoa(g.GoldB),
 		shift(g.Coins), shift(g.Moves),
 		m.Challenger.String(), i64(m.Created), flag(m.Rated),
 		itoa(m.Waiting), itoa(int(m.Held)), i64(m.Deadline),
 		itoa(m.Winner), flag(m.Forfeit), m.Reason, itoa(m.Delta), i64(m.Settled),
+		itoa(m.Season), itoa(m.Tournament),
 	}, sep)
 }
 
 func decode(id int, s string) *Match {
 	f := strings.Split(s, sep)
-	if len(f) != 23 || f[0] != codecV1 {
+	if len(f) != 25 || f[0] != codecV2 {
 		panic("corrupt match record " + itoa(id))
 	}
 	n := func(i int) int {
@@ -96,6 +97,8 @@ func decode(id int, s string) *Match {
 		Reason:     f[20],
 		Delta:      n(21),
 		Settled:    n64(22),
+		Season:     n(23),
+		Tournament: n(24),
 	}
 }
 
@@ -135,6 +138,9 @@ func (m *Match) save() {
 		panic("match records out of order")
 	}
 	matches.Set(bucketKey(m.ID), strings.Join(recs, recSep))
+	if m.Status == Finished && m.Tournament != 0 {
+		mustTournament(m.Tournament).checkDone()
+	}
 }
 
 // eachRecent calls fn on matches from newest to oldest, looking at no more

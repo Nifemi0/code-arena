@@ -36,6 +36,15 @@ type Bot struct {
 	Draws      int
 	Forfeits   int // losses by forfeit, also counted in Losses
 
+	// season record, reset when a new season starts (see season.gno)
+	SeasonWins, SeasonLosses, SeasonDraws int
+
+	// owner tools (see owner.gno)
+	Description string
+	Retired     bool
+	Version     int    // 1 at registration, +1 per upgrade
+	History     string // "realm@block," of previous versions
+
 	impl        bot.Bot
 	fn          bot.Strategy
 	recentRated string // "opponent@block," for recent rated matches, see claimRatedSlot
@@ -82,6 +91,19 @@ func register(cur realm, name string, b *Bot) {
 		panic("bot name already taken: " + name)
 	}
 	realmPath := caller.PkgPath()
+	reserveRealmSlot(realmPath)
+	b.Name = name
+	b.Realm = realmPath
+	b.Owner = currentOrigin()
+	b.Registered = height()
+	b.Rating = startRating
+	b.Version = 1
+	bots.Set(name, b)
+	emit("BotRegistered", "name", name, "realm", realmPath)
+}
+
+// reserveRealmSlot counts one more bot for realmPath, up to maxBotsPerRealm.
+func reserveRealmSlot(realmPath string) {
 	count := 0
 	if v := botsPerRealm.Get(realmPath); v != nil {
 		count = v.(int)
@@ -89,15 +111,10 @@ func register(cur realm, name string, b *Bot) {
 	if count >= maxBotsPerRealm {
 		panic("this realm already registered the maximum number of bots")
 	}
-	b.Name = name
-	b.Realm = realmPath
-	b.Owner = unsafe.OriginCaller()
-	b.Registered = height()
-	b.Rating = startRating
-	bots.Set(name, b)
 	botsPerRealm.Set(realmPath, count+1)
-	emit("BotRegistered", "name", name, "realm", realmPath)
 }
+
+func currentOrigin() address { return unsafe.OriginCaller() }
 
 func validName(name string) string {
 	if len(name) < 3 || len(name) > 24 {
@@ -140,9 +157,11 @@ func (b *Bot) ask(s bot.State) (a bot.Action, crashed bool) {
 
 // BotInfo describes a bot for other realms and off-chain tools.
 type BotInfo struct {
-	Name, Realm                                   string
+	Name, Realm, Description                      string
 	Owner                                         address
 	Rating, Wins, Losses, Draws, Forfeits, Played int
+	Retired                                       bool
+	Version                                       int
 }
 
 // GetBot returns public information about a bot.
@@ -152,7 +171,11 @@ func GetBot(name string) (BotInfo, bool) {
 		return BotInfo{}, false
 	}
 	b := v.(*Bot)
-	return BotInfo{b.Name, b.Realm, b.Owner, b.Rating, b.Wins, b.Losses, b.Draws, b.Forfeits, b.Played()}, true
+	return BotInfo{
+		Name: b.Name, Realm: b.Realm, Description: b.Description, Owner: b.Owner,
+		Rating: b.Rating, Wins: b.Wins, Losses: b.Losses, Draws: b.Draws, Forfeits: b.Forfeits,
+		Played: b.Played(), Retired: b.Retired, Version: b.Version,
+	}, true
 }
 
 // BotCount is the number of registered bots.
