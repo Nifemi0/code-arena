@@ -9,14 +9,14 @@ async function TournamentsPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Tournaments</h1>
+        <h1 className="font-display text-4xl">Tournaments</h1>
         <p className="mt-2 max-w-2xl text-muted">
           Round-robins of 2 to 8 bots: everyone plays everyone once. 3 points for a win, 1 for a draw; ties go to gold
           difference. A bot that crashes in a game forfeits it, so no tournament can get stuck.
         </p>
       </div>
       <section className="card p-5">
-        <h2 className="mb-3 text-lg font-semibold">Open a tournament</h2>
+        <h2 className="font-display mb-3 text-lg">Open a tournament</h2>
         <CreateTournament />
       </section>
       <section className="card p-5">

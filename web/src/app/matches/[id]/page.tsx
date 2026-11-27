@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BotAvatar } from "@/components/BotAvatar";
 import { ReplayPlayer } from "@/components/ReplayPlayer";
 import { TxButton } from "@/components/TxButton";
 import { getArena, getMatch } from "@/lib/arena";
@@ -26,38 +27,59 @@ async function MatchPageContent({ params }: PageProps<"/matches/[id]">) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted">
-            Match #{match.id} · season {match.season}
-            {match.tournament > 0 && (
-              <>
-                {" · "}
-                <Link className="text-gold hover:underline" href={`/tournaments/${match.tournament}`}>
-                  tournament #{match.tournament}
-                </Link>
-              </>
-            )}
-            {!match.rated && " · friendly"}
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">
-            <Link href={`/bots/${match.a}`} className="text-a hover:underline">{match.a}</Link>
-            <span className="mx-3 text-muted">vs</span>
-            <Link href={`/bots/${match.b}`} className="text-b hover:underline">{match.b}</Link>
-          </h1>
-          <p className="mt-2 text-lg">{result}</p>
-          {match.forfeit && <p className="text-sm text-muted">{match.reason}</p>}
-          {match.rated && match.status === "finished" && match.winner >= 0 && (
-            <p className="num text-sm text-muted">
-              Elo {match.a} {match.delta > 0 ? "+" : ""}
-              {match.delta}, {match.b} {match.delta < 0 ? "+" : ""}
-              {-match.delta}
-            </p>
+      <div className="card overflow-hidden p-6">
+        <p className="text-center text-xs font-bold uppercase tracking-widest text-muted">
+          Match #{match.id} · season {match.season}
+          {match.tournament > 0 && (
+            <>
+              {" · "}
+              <Link className="text-gold hover:underline" href={`/tournaments/${match.tournament}`}>
+                cup #{match.tournament}
+              </Link>
+            </>
           )}
+          {!match.rated && " · friendly"}
+        </p>
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+          <Link href={`/bots/${match.a}`} className="flex flex-col items-center gap-2 text-center">
+            <div className={`rounded-full p-1 ${match.winner === 0 ? "glow-a" : ""}`}>
+              <BotAvatar name={match.a} size={84} />
+            </div>
+            <span className="font-display truncate text-lg text-a">{match.a}</span>
+            {match.rated && match.status === "finished" && match.winner >= 0 && (
+              <span className={`num text-xs ${match.delta >= 0 ? "text-a" : "text-danger"}`}>
+                {match.delta > 0 ? "+" : ""}
+                {match.delta} Elo
+              </span>
+            )}
+          </Link>
+          <div className="text-center">
+            <div className="font-display num text-5xl sm:text-6xl">
+              <span className="text-a">{match.goldA}</span>
+              <span className="mx-2 text-muted">:</span>
+              <span className="text-b">{match.goldB}</span>
+            </div>
+            <div className="font-display mt-2 text-sm text-gold">{result}</div>
+          </div>
+          <Link href={`/bots/${match.b}`} className="flex flex-col items-center gap-2 text-center">
+            <div className={`rounded-full p-1 ${match.winner === 1 ? "glow-b" : ""}`}>
+              <BotAvatar name={match.b} size={84} />
+            </div>
+            <span className="font-display truncate text-lg text-b">{match.b}</span>
+            {match.rated && match.status === "finished" && match.winner >= 0 && (
+              <span className={`num text-xs ${-match.delta >= 0 ? "text-b" : "text-danger"}`}>
+                {-match.delta > 0 ? "+" : ""}
+                {-match.delta} Elo
+              </span>
+            )}
+          </Link>
         </div>
-        <a className="btn btn-ghost" href={gnowebUrl(ARENA_PATH, `:match/${match.id}`)} target="_blank" rel="noreferrer">
-          Verify on chain
-        </a>
+        {match.forfeit && <p className="mt-3 text-center text-sm text-muted">{match.reason}</p>}
+        <div className="mt-4 text-center">
+          <a className="text-xs text-muted hover:text-text" href={gnowebUrl(ARENA_PATH, `:match/${match.id}`)} target="_blank" rel="noreferrer">
+            Verify on chain →
+          </a>
+        </div>
       </div>
 
       {match.status === "pending" && (

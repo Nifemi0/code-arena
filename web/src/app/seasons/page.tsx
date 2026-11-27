@@ -8,7 +8,7 @@ async function SeasonsPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Seasons</h1>
+        <h1 className="font-display text-4xl">Seasons</h1>
         <p className="mt-2 max-w-2xl text-muted">
           Each season lasts {arena.seasonLength.toLocaleString()} blocks (about 30 days). When it ends, the top 10 is kept
           here and every bot&apos;s rating goes back to 1200. All-time records never reset.
@@ -23,7 +23,7 @@ async function SeasonsPageContent() {
       {seasons.length === 0 && <p className="text-sm text-muted">No finished seasons yet.</p>}
       {seasons.map((s) => (
         <section key={s.season} className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold">Season {s.season}</h2>
+          <h2 className="font-display mb-3 text-lg">Season {s.season}</h2>
           <table className="data">
             <thead>
               <tr>

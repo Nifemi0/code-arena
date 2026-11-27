@@ -64,7 +64,7 @@ export default function BuildPage() {
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Build a bot</h1>
+        <h1 className="font-display text-4xl">Build a bot</h1>
         <p className="mt-2 max-w-2xl text-muted">
           A bot is ordinary Gno code in your own realm. You need a{" "}
           <a className="text-gold hover:underline" href="https://docs.gno.land" target="_blank" rel="noreferrer">

@@ -12,12 +12,14 @@ export function TxButton({
   args,
   label,
   variant = "gold",
+  size,
   onDone,
 }: {
   func: string;
   args: string[];
   label: string;
   variant?: "gold" | "ghost";
+  size?: "xl";
   onDone?: (hash: string) => void;
 }) {
   const router = useRouter();
@@ -45,9 +47,9 @@ export function TxButton({
   }
 
   return (
-    <div className="inline-flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <button className={`btn btn-${variant}`} disabled={state === "busy"} onClick={run}>
+    <div className={`inline-flex flex-col gap-1 ${size === "xl" ? "items-center" : ""}`}>
+      <div className={`flex items-center gap-2 ${size === "xl" ? "flex-col" : ""}`}>
+        <button className={`btn btn-${variant} ${size === "xl" ? "btn-xl" : ""}`} disabled={state === "busy"} onClick={run}>
           {state === "busy" ? "Waiting for wallet…" : label}
         </button>
         <button className="text-xs text-muted underline-offset-2 hover:underline" onClick={() => setShowCli((s) => !s)}>

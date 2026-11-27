@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BotAvatar } from "@/components/BotAvatar";
 import { JoinTournament } from "@/components/JoinTournament";
 import { TxButton } from "@/components/TxButton";
 import { getBots, getMatches, getTournament } from "@/lib/arena";
@@ -19,25 +20,42 @@ async function TournamentPageContent({ params }: PageProps<"/tournaments/[id]">)
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm text-muted">Tournament #{t.id}</p>
-        <h1 className="text-3xl font-bold tracking-tight">{t.name}</h1>
-        <p className="mt-2 text-muted">
-          {t.status} · {t.entrants.length}/{t.capacity} bots
-          {t.status === "finished" && t.winner && (
-            <>
-              {" · "}winner{" "}
-              <Link className="font-semibold text-gold hover:underline" href={`/bots/${t.winner}`}>
-                {t.winner}
-              </Link>
-            </>
-          )}
-        </p>
+      <div className={`card flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:text-left ${t.status === "finished" ? "glow-gold" : ""}`}>
+        {t.status === "finished" && t.winner ? (
+          <Link href={`/bots/${t.winner}`} className="float shrink-0">
+            <BotAvatar name={t.winner} size={104} ring="#ffc53d" />
+          </Link>
+        ) : (
+          <div className="font-display grid h-24 w-24 shrink-0 place-items-center rounded-full border border-line text-4xl text-gold">🏆</div>
+        )}
+        <div className="flex-1">
+          <p className="text-xs font-bold uppercase tracking-widest text-muted">Cup #{t.id} · {t.status}</p>
+          <h1 className="font-display mt-1 text-4xl">{t.name}</h1>
+          <p className="mt-2 text-muted">
+            {t.status === "finished" && t.winner ? (
+              <>
+                Champion:{" "}
+                <Link className="font-display text-gold hover:underline" href={`/bots/${t.winner}`}>
+                  {t.winner}
+                </Link>
+              </>
+            ) : (
+              `${t.entrants.length}/${t.capacity} bots entered`
+            )}
+          </p>
+        </div>
+        {t.entrants.length > 0 && (
+          <div className="flex -space-x-3">
+            {t.entrants.map((e) => (
+              <BotAvatar key={e} name={e} size={40} />
+            ))}
+          </div>
+        )}
       </div>
 
       {t.status === "open for entries" && (
         <section className="card space-y-4 p-5">
-          <h2 className="text-lg font-semibold">Enter a bot</h2>
+          <h2 className="font-display text-lg">Enter a bot</h2>
           <p className="text-sm text-muted">Only a bot&apos;s owner can enter it. The creator starts the tournament once enough bots are in.</p>
           <JoinTournament id={t.id} bots={bots.filter((b) => !b.retired && !t.entrants.includes(b.name)).map((b) => b.name)} />
           {t.entrants.length >= 2 && <TxButton func="StartTournament" args={[String(t.id)]} label="Start (creator only)" variant="ghost" />}
@@ -67,7 +85,7 @@ async function TournamentPageContent({ params }: PageProps<"/tournaments/[id]">)
 
       {t.table.length > 0 && (
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold">Table</h2>
+          <h2 className="font-display mb-3 text-lg">Table</h2>
           <table className="data">
             <thead>
               <tr>
@@ -86,7 +104,8 @@ async function TournamentPageContent({ params }: PageProps<"/tournaments/[id]">)
                 <tr key={r.bot}>
                   <td className="num text-muted">{i + 1}</td>
                   <td>
-                    <Link className="font-medium hover:text-gold" href={`/bots/${r.bot}`}>
+                    <Link className="flex items-center gap-2 font-semibold hover:text-gold" href={`/bots/${r.bot}`}>
+                      <BotAvatar name={r.bot} size={28} />
                       {r.bot}
                     </Link>
                   </td>
@@ -107,7 +126,7 @@ async function TournamentPageContent({ params }: PageProps<"/tournaments/[id]">)
 
       {t.schedule.length > 0 && (
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold">Schedule</h2>
+          <h2 className="font-display mb-3 text-lg">Schedule</h2>
           <ol className="space-y-1.5 text-sm">
             {t.schedule.map((s, i) => {
               const m = s.match ? byId.get(s.match) : undefined;
