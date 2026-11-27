@@ -29,7 +29,9 @@ function Invoke-Arena([string]$func, [string[]]$fnArgs) {
     $a += @("-gas-fee", "400000ugnot", "-gas-wanted", "400000000", "-max-deposit", "10000000ugnot",
         "-broadcast", "-chainid", $ChainId, "-remote", $Remote, "-insecure-password-stdin", $Key)
     for ($attempt = 1; $attempt -le 3; $attempt++) {
-        $out = $plain | & gnokey @a 2>&1 | Out-String
+        # End the password with a newline: piping a bare string from PowerShell
+        # leaves a carriage return on it and gnokey rejects the password.
+        $out = ($plain + "`n") | & gnokey @a 2>&1 | Out-String
         if ($out -match "OK!") {
             $result = ($out -split "`n" | Where-Object { $_ -match '^\(' } | Select-Object -First 1)
             if ($result) { Write-Host "  $($result.Trim())" } else { Write-Host "  ok" }
@@ -37,6 +39,9 @@ function Invoke-Arena([string]$func, [string[]]$fnArgs) {
         }
         if ($out -notmatch "signature verification failed") { break }
         Start-Sleep -Seconds 4 # account sequence catching up
+    }
+    if ($out -match "invalid account password") {
+        throw "Wrong password for $Key. Nothing was sent; run the script again."
     }
     $msg = ($out -split "`n" | Where-Object { $_ -match '^Data: [a-z]' } | Select-Object -First 1)
     Write-Host "  FAILED: $msg" -ForegroundColor Yellow
