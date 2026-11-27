@@ -29,8 +29,8 @@ before you challenge it.
 
 ### Balance
 
-`p/codearena/sim` plays the starter bots against each other on 40 boards
-(`gno test -v ./p/codearena/sim`). With the current rules no simple bot wins
+`p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/sim` plays the starter bots against each other on 40 boards
+(`gno test -v ./p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/sim`). With the current rules no simple bot wins
 everything: `hunter` beats `brawler` and `coward`, `trickster` (mixes attacks
 and parries) beats all three, and a bot that parries known attackers beats
 `hunter` 40–0. Only 10 of 240 games are draws.
@@ -57,14 +57,14 @@ the arena can catch their crashes directly and scores a forfeit straight away.
 
 | Path | What it is |
 |---|---|
-| `p/codearena/bot` | What bot authors import: `State`, `Action`, the `Bot` interface, helpers like `NearestCoin` and `StepToward` |
-| `p/codearena/game` | The match engine. A match is a seed plus 2 bytes per turn; replays are rebuilt from that |
-| `p/codearena/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward`, `Trickster` |
-| `r/codearena/arena` | Registry, matches (compact storage in `codec.gno`), two-speed play, ratings and the gnoweb pages |
-| `r/codearena/bots/starter` | Registers the four starter bots |
-| `r/codearena/bots/reader` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
-| `p/codearena/sim` | Balance tests (test files only, not deployed) |
-| `p/codearena/testbots`, `r/codearena/testbots/crasher` | Broken bots for the tests. Not for deployment |
+| `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot` | What bot authors import: `State`, `Action`, the `Bot` interface, helpers like `NearestCoin` and `StepToward` |
+| `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/game` | The match engine. A match is a seed plus 2 bytes per turn; replays are rebuilt from that |
+| `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward`, `Trickster` |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena` | Registry, matches (compact storage in `codec.gno`), two-speed play, ratings and the gnoweb pages |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter` | Registers the four starter bots |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
+| `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/sim` | Balance tests (test files only, not deployed) |
+| `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots`, `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/crasher` | Broken bots for the tests. Not for deployment |
 
 ## Write a bot
 
@@ -72,8 +72,8 @@ the arena can catch their crashes directly and scores a forfeit straight away.
 package mybot
 
 import (
-	"gno.land/p/codearena/bot"
-	"gno.land/r/codearena/arena"
+	"gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
 )
 
 type myBot struct{ turnsSeen int } // a realm bot can keep memory
@@ -102,11 +102,11 @@ a name of 3 to 24 characters (`a-z`, `0-9`, inner dashes), at most 5 per realm.
 Everything works in gnoweb, with one-click transaction links (signed with a
 wallet such as Adena):
 
-- `/r/codearena/arena`: leaderboard with a challenge link per bot, recent
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena`: leaderboard with a challenge link per bot, recent
   matches, rules
-- `/r/codearena/arena:bot/<name>`: a bot's record, a link to its source and a
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/<name>`: a bot's record, a link to its source and a
   challenge link
-- `/r/codearena/arena:match/<id>` and `:match/<id>/<turn>`: the board after any
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/<id>` and `:match/<id>/<turn>`: the board after any
   turn, step-through links, key moments (every steal and parry), and buttons to
   play, step or claim a forfeit while a match is unfinished
 
@@ -134,7 +134,7 @@ gno test ./p/... ./r/...                 # unit tests and filetests
 gnodev local                             # local chain + gnoweb on http://127.0.0.1:8888
 ```
 
-The filetests in `r/codearena/arena/filetests` cover a normal match, a
+The filetests in `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/filetests` cover a normal match, a
 function bot that crashes, a realm bot that crashes (fast path fails, step
 mode, early and on-time forfeit claims), a bot that tampers with its copy of
 the board, invalid moves, the registration rules, friendlies inside the rating
