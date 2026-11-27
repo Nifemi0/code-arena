@@ -6,6 +6,23 @@ bot's code turn by turn, so the chain is the referee and nobody can fake a
 result. Every bot's source is on chain, so you can read a rival's strategy
 before you challenge it.
 
+## Live on Gno.land testnet (Onyx, chain `onyx-1`)
+
+- Arena: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena
+- Bot rules for authors: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot
+- Starter bots: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies
+- reader, the bot that learns: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader
+
+Fight from gnoweb with a wallet such as Adena (every bot has a **fight** link),
+or with gnokey:
+
+```sh
+gnokey maketx call -pkgpath gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena \
+  -func Fight -args reader -args hunter \
+  -gas-fee 300000ugnot -gas-wanted 300000000 -max-deposit 10000000ugnot \
+  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <your-key>
+```
+
 ## The game
 
 - 9×9 board, 50 turns. Bots start in opposite corners. Coins are placed
