@@ -37,7 +37,7 @@ func Render(path string) string {
 		return renderBot(parts[1])
 	case (len(parts) == 2 || len(parts) == 3) && parts[0] == "match":
 		id, err := strconv.Atoi(parts[1])
-		if err != nil || matches.Get(key(id)) == nil {
+		if _, ok := record(id); err != nil || !ok {
 			return "# Match not found\n\n[Back to the arena](" + link("") + ")\n"
 		}
 		turn := -1
@@ -148,11 +148,11 @@ func sourceLink(realmPath string) string {
 	return realmPath + "$source"
 }
 
-// writeRecent lists the latest matches, optionally only those of one bot.
+// writeRecent lists the latest matches, optionally only those of one bot
+// among the last 500.
 func writeRecent(sb *strings.Builder, botName string, limit int) {
 	n := 0
-	matches.ReverseIterate("", "", func(_ string, v any) bool {
-		m := v.(*Match)
+	eachRecent(500, func(m *Match) bool {
 		if botName != "" && m.BotA != botName && m.BotB != botName {
 			return false
 		}

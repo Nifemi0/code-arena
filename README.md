@@ -58,9 +58,9 @@ the arena can catch their crashes directly and scores a forfeit straight away.
 | Path | What it is |
 |---|---|
 | `p/codearena/bot` | What bot authors import: `State`, `Action`, the `Bot` interface, helpers like `NearestCoin` and `StepToward` |
-| `p/codearena/game` | The match engine. Stores a match as a seed plus 2 bytes per turn and rebuilds replays from that |
+| `p/codearena/game` | The match engine. A match is a seed plus 2 bytes per turn; replays are rebuilt from that |
 | `p/codearena/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward`, `Trickster` |
-| `r/codearena/arena` | Registry, matches, two-speed play, ratings and the gnoweb pages |
+| `r/codearena/arena` | Registry, matches (compact storage in `codec.gno`), two-speed play, ratings and the gnoweb pages |
 | `r/codearena/bots/starter` | Registers the four starter bots |
 | `r/codearena/bots/reader` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
 | `p/codearena/sim` | Balance tests (test files only, not deployed) |
@@ -112,9 +112,18 @@ wallet such as Adena):
 
 ## Cost
 
-Measured on a local node: a finished match stores about 6 KB (about 0.6 GNOT
-of storage deposit at 100 ugnot per byte) and uses roughly 40–50M gas
-(about 0.05 GNOT at 1 ugnot per 1,000 gas).
+Measured over 18 fights on a local node:
+
+| | Per match |
+|---|---|
+| Storage | about 215 bytes, plus about 1.3 KB once every 16 matches (about 0.03 GNOT of deposit at 100 ugnot per byte) |
+| Gas | 43–76M (about 0.04–0.08 GNOT at 1 ugnot per 1,000 gas) |
+
+Matches are stored compactly: each match is one short encoded string (seed,
+moves as one byte each, scores, status), and 16 matches share one tree node.
+Everything else, including turn-by-turn replays, is rebuilt from the moves
+because the rules are deterministic. A first version that stored matches as
+ordinary objects cost about 6.3 KB per match.
 
 ## Develop
 

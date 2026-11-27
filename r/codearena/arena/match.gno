@@ -4,6 +4,7 @@ import (
 	"chain"
 	"chain/runtime"
 	"strconv"
+	"strings"
 
 	"gno.land/p/codearena/bot"
 	"gno.land/p/codearena/game"
@@ -64,27 +65,41 @@ type Match struct {
 }
 
 var (
-	matches   = avl.NewTree() // padded id -> *Match
-	lastRated = avl.NewTree() // "a|b" (sorted) -> block of the pair's last rated match
+	matches   = avl.NewTree() // padded bucket number -> encoded matches (see codec.gno)
 	lastID    = 0
 )
 
-func pairKey(a, b string) string {
+// claimRatedSlot reports whether a new match between a and b is rated, and
+// if so starts the pair's cooldown. The cooldown is kept on the bot whose
+// name sorts first, as a short "opponent@block," list that drops expired
+// entries, so it costs a few bytes instead of a tree node per pair.
+func claimRatedSlot(a, b string) bool {
 	if b < a {
 		a, b = b, a
 	}
-	return a + "|" + b
-}
-
-// claimRatedSlot reports whether a new match between a and b is rated, and
-// if so starts the pair's cooldown.
-func claimRatedSlot(a, b string) bool {
-	k := pairKey(a, b)
-	if v := lastRated.Get(k); v != nil && height()-v.(int64) < RatedCooldown {
-		return false
+	keeper := mustBot(a)
+	now := height()
+	var kept []string
+	rated := true
+	for _, e := range strings.Split(keeper.recentRated, ",") {
+		at := strings.LastIndex(e, "@")
+		if at < 0 {
+			continue
+		}
+		h, err := strconv.ParseInt(e[at+1:], 10, 64)
+		if err != nil || now-h >= RatedCooldown {
+			continue // expired
+		}
+		if e[:at] == b {
+			rated = false
+		}
+		kept = append(kept, e)
 	}
-	lastRated.Set(k, height())
-	return true
+	if rated {
+		kept = append(kept, b+"@"+strconv.FormatInt(now, 10))
+	}
+	keeper.recentRated = strings.Join(kept, ",")
+	return rated
 }
 
 // Bot returns the name of the bot playing side.
@@ -108,11 +123,11 @@ func height() int64 { return runtime.ChainHeight() }
 func emit(typ string, attrs ...string) { chain.Emit(typ, attrs...) }
 
 func mustMatch(id int) *Match {
-	v := matches.Get(key(id))
-	if v == nil {
+	r, ok := record(id)
+	if !ok {
 		panic("unknown match: " + strconv.Itoa(id))
 	}
-	return v.(*Match)
+	return decode(id, r)
 }
 
 // seedFor gives every match its own board. The pair is mixed in so two
@@ -131,6 +146,12 @@ func seedFor(id int, a, b string) int {
 // id. It runs no bot code, so it always succeeds; play it with Play or, if
 // that fails, with step mode.
 func Challenge(cur realm, a, b string) int {
+	m := newMatch(cur, a, b)
+	m.save()
+	return m.ID
+}
+
+func newMatch(cur realm, a, b string) *Match {
 	if a == b {
 		panic("a bot can't fight itself")
 	}
@@ -148,9 +169,8 @@ func Challenge(cur realm, a, b string) int {
 		Rated:      claimRatedSlot(a, b),
 		Winner:     -1,
 	}
-	matches.Set(key(m.ID), m)
 	emit("MatchCreated", "id", strconv.Itoa(m.ID), "a", a, "b", b)
-	return m.ID
+	return m
 }
 
 // Play runs the rest of a match in this transaction. If a bot written in
@@ -161,8 +181,23 @@ func Play(cur realm, id int) string {
 	if m.Status == Finished {
 		panic("match already finished")
 	}
-	p0, p1 := mustBot(m.BotA), mustBot(m.BotB)
-	players := [2]*Bot{p0, p1}
+	m.play()
+	m.save()
+	return m.Summary()
+}
+
+// Fight challenges and plays in one transaction, saving the match once. If
+// it fails, nothing is recorded: use Challenge, then Play or step mode.
+func Fight(cur realm, a, b string) string {
+	m := newMatch(cur, a, b)
+	m.play()
+	m.save()
+	return m.Summary()
+}
+
+// play runs the match to the end in memory.
+func (m *Match) play() {
+	players := [2]*Bot{mustBot(m.BotA), mustBot(m.BotB)}
 	for !m.Game.Over() {
 		var acts [2]bot.Action
 		for side := 0; side < 2; side++ {
@@ -173,7 +208,7 @@ func Play(cur realm, id int) string {
 			a, crashed := players[side].ask(m.view(side))
 			if crashed {
 				m.forfeit(side, "crashed on turn "+strconv.Itoa(m.Game.Turn+1))
-				return m.Summary()
+				return
 			}
 			acts[side] = a
 		}
@@ -181,14 +216,6 @@ func Play(cur realm, id int) string {
 		m.Waiting = 0
 	}
 	m.finish()
-	return m.Summary()
-}
-
-// Fight challenges and plays in one transaction. If it fails, nothing is
-// recorded: use Challenge, then Play or step mode.
-func Fight(cur realm, a, b string) string {
-	id := Challenge(cur, a, b)
-	return Play(cur, id)
 }
 
 // StartStepMode switches a pending match to one move per transaction.
@@ -198,6 +225,7 @@ func StartStepMode(cur realm, id int) {
 	if m.Status != Pending {
 		panic("only a pending match can switch to step mode")
 	}
+	defer m.save()
 	m.Status = Stepping
 	m.Waiting = 0
 	m.Deadline = height() + MoveTimeout
@@ -212,6 +240,7 @@ func SubmitMove(cur realm, id int) string {
 	if m.Status != Stepping {
 		panic("match is not in step mode")
 	}
+	defer m.save()
 	side := m.Waiting
 	a, crashed := mustBot(m.Bot(side)).ask(m.view(side))
 	if crashed {
@@ -242,6 +271,7 @@ func ClaimForfeit(cur realm, id int) string {
 	if height() <= m.Deadline {
 		panic(ufmt.Sprintf("%s still has until block %d to move", m.Bot(m.Waiting), m.Deadline))
 	}
+	defer m.save()
 	m.forfeit(m.Waiting, "missed its move deadline on turn "+strconv.Itoa(m.Game.Turn+1))
 	return m.Summary()
 }

@@ -36,8 +36,9 @@ type Bot struct {
 	Draws      int
 	Forfeits   int // losses by forfeit, also counted in Losses
 
-	impl bot.Bot
-	fn   bot.Strategy
+	impl        bot.Bot
+	fn          bot.Strategy
+	recentRated string // "opponent@block," for recent rated matches, see claimRatedSlot
 }
 
 // Played is the number of finished matches.
