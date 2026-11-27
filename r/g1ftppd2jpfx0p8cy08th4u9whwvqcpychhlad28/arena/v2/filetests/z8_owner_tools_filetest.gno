@@ -7,8 +7,8 @@ package z8
 import (
 	"testing"
 
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
-	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
+	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter/v2"
 	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/crasher"
 	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/upgrader"
 )
@@ -62,7 +62,7 @@ func main(cur realm) {
 // upgrade someone else's bot: only the owner of not-mine can upgrade it
 // # my-crasher
 //
-// [Challenge my-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Fight&a=&b=my-crasher) · [Read its code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/upgrader$source)
+// [Challenge my-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2$help&func=Fight&a=&b=my-crasher) · [Read its code](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/upgrader$source)
 //
 // - **Season 1:** Elo 1216, 1-0-0
 // - **All time:** 1 wins, 0 losses (0 by forfeit), 0 draws
@@ -74,8 +74,8 @@ func main(cur realm) {
 //
 // ## Matches
 //
-// - [#2 brawler 1 - 5 my-crasher, my-crasher wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/2)
+// - [#2 brawler 1 - 5 my-crasher, my-crasher wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/2)
 //
-// Owner actions: [describe](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=SetDescription&name=my-crasher&text=) · [retire](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena$help&func=Retire&name=my-crasher) · [enter a tournament](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:tournaments)
+// Owner actions: [describe](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2$help&func=SetDescription&name=my-crasher&text=) · [retire](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2$help&func=Retire&name=my-crasher) · [enter a tournament](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:tournaments)
 //
-// [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena)
+// [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2)

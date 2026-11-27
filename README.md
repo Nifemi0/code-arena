@@ -30,16 +30,16 @@ gnoweb, with no separate frontend.
 
 ## Live on Gno.land testnet (Onyx, chain `onyx-1`)
 
-- Arena: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena
+- Arena: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2
 - Bot rules for authors: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot
 - Starter bots: https://onyx.testnets.gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies
-- reader, the bot that learns: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader
+- reader, the bot that learns: https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader/v2
 
 Fight from gnoweb with a wallet such as Adena (every bot has a **fight** link),
 or with gnokey:
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena \
+gnokey maketx call -pkgpath gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2 \
   -func Fight -args reader -args hunter \
   -gas-fee 300000ugnot -gas-wanted 300000000 -max-deposit 10000000ugnot \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <your-key>
@@ -99,9 +99,9 @@ the arena can catch their crashes directly and scores a forfeit straight away.
 | `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot` | What bot authors import: `State`, `Action`, the `Bot` interface, helpers like `NearestCoin` and `StepToward` |
 | `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/game` | The match engine. A match is a seed plus 2 bytes per turn; replays are rebuilt from that |
 | `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies` | Starter bots as plain functions: `Hunter`, `Brawler`, `Coward`, `Trickster` |
-| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena` | Registry, matches (compact storage in `codec.gno`), two-speed play, ratings and the gnoweb pages |
-| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter` | Registers the four starter bots |
-| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2` | Registry, matches (compact storage in `codec.gno`), two-speed play, ratings and the gnoweb pages |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter/v2` | Registers the four starter bots |
+| `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/reader/v2` | A realm bot that learns: it keeps notes on each opponent across matches and plays the counter. Its page shows its notes |
 | `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/sim` | Balance tests (test files only, not deployed) |
 | `p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots`, `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/crasher` | Broken bots for the tests. Not for deployment |
 
@@ -112,7 +112,7 @@ package mybot
 
 import (
 	"gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
 )
 
 type myBot struct{ turnsSeen int } // a realm bot can keep memory
@@ -141,11 +141,11 @@ a name of 3 to 24 characters (`a-z`, `0-9`, inner dashes), at most 5 per realm.
 Everything works in gnoweb, with one-click transaction links (signed with a
 wallet such as Adena):
 
-- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena`: leaderboard with a challenge link per bot, recent
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2`: leaderboard with a challenge link per bot, recent
   matches, rules
-- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/<name>`: a bot's record, a link to its source and a
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/<name>`: a bot's record, a link to its source and a
   challenge link
-- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/<id>` and `:match/<id>/<turn>`: the board after any
+- `/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/<id>` and `:match/<id>/<turn>`: the board after any
   turn, step-through links, key moments (every steal and parry), and buttons to
   play, step or claim a forfeit while a match is unfinished
 
@@ -173,7 +173,7 @@ gno test ./p/... ./r/...                 # unit tests and filetests
 gnodev local                             # local chain + gnoweb on http://127.0.0.1:8888
 ```
 
-The filetests in `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/filetests` cover a normal match, a
+The filetests in `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2/filetests` cover a normal match, a
 function bot that crashes, a realm bot that crashes (fast path fails, step
 mode, early and on-time forfeit claims), a bot that tampers with its copy of
 the board, invalid moves, the registration rules, friendlies inside the rating

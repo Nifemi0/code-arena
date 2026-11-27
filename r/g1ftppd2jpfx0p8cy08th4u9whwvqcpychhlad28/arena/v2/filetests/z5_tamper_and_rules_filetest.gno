@@ -6,8 +6,8 @@ package z5
 
 import (
 	"gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
-	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
+	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter/v2"
 )
 
 func main(cur realm) {

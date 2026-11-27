@@ -34,9 +34,9 @@ $packages = @(
     "p/*/bot",
     "p/*/game",
     "p/*/strategies",
-    "r/*/arena",
-    "r/*/bots/starter",
-    "r/*/bots/reader"
+    "r/*/arena/v2",
+    "r/*/bots/starter/v2",
+    "r/*/bots/reader/v2"
 )
 
 function Get-ModulePath([string]$dir) {
@@ -107,5 +107,5 @@ foreach ($pattern in $packages) {
 
 Write-Host ""
 Write-Host "Done. Open the arena:"
-$arena = Get-ModulePath (Get-ChildItem -Path (Join-Path $Root "r/*/arena") -Directory)[0].FullName
+$arena = Get-ModulePath (Get-ChildItem -Path (Join-Path $Root "r/*/arena/v2") -Directory)[0].FullName
 Write-Host "  $($arena -replace '^gno\.land', '')"

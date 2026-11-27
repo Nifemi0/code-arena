@@ -7,7 +7,7 @@ package z10
 import (
 	"testing"
 
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
 	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/crasher"
 )
 
@@ -65,20 +65,20 @@ func main(cur realm) {
 //
 // **finished** · 3/4 bots · created by `g1hurj7dkh03kd0ezwj2fktpmua023xgv4ya9crn`
 //
-// **Winner: [t-trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/t-trickster)**
+// **Winner: [t-trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/t-trickster)**
 //
 // ## Table
 //
 // | # | Bot | P | W | D | L | Gold | Pts |
 // |---|---|---|---|---|---|---|---|
-// | 1 | [t-trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/t-trickster) | 2 | 2 | 0 | 0 | 18:11 | **6** |
-// | 2 | [t-hunter](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/t-hunter) | 2 | 1 | 0 | 1 | 15:20 | **3** |
-// | 3 | [t-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/t-crasher) | 2 | 0 | 0 | 2 | 5:7 | **0** |
+// | 1 | [t-trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/t-trickster) | 2 | 2 | 0 | 0 | 18:11 | **6** |
+// | 2 | [t-hunter](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/t-hunter) | 2 | 1 | 0 | 1 | 15:20 | **3** |
+// | 3 | [t-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/t-crasher) | 2 | 0 | 0 | 2 | 5:7 | **0** |
 //
 // ## Schedule
 //
-// 1. [#1 t-trickster wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/1)
-// 2. [#2 t-hunter wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/2)
-// 3. [#3 t-hunter 10 - 16 t-trickster, t-trickster wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/3)
+// 1. [#1 t-trickster wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1)
+// 2. [#2 t-hunter wins by forfeit: t-crasher missed its move deadline on turn 10](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/2)
+// 3. [#3 t-hunter 10 - 16 t-trickster, t-trickster wins](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/3)
 //
-// [All tournaments](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:tournaments) · [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena)
+// [All tournaments](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:tournaments) · [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2)

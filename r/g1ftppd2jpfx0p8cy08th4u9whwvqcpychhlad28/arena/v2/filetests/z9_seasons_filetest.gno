@@ -7,8 +7,8 @@ package z9
 import (
 	"testing"
 
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
-	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
+	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter/v2"
 )
 
 func main(cur realm) {
@@ -42,15 +42,15 @@ func main(cur realm) {
 // brawler now: 1200 all-time losses: 0
 // # Seasons
 //
-// Season 2 is running. Ends at block 1440123 (about 29 days). Ratings reset each season; the top 10 is kept. [Past seasons](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:seasons)
+// Season 2 is running. Ends at block 1440123 (about 29 days). Ratings reset each season; the top 10 is kept. [Past seasons](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:seasons)
 //
 // ## Season 1
 //
 // | # | Bot | Elo | W-L-D |
 // |---|---|---|---|
-// | 1 | [brawler](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/brawler) | 1216 | 1-0-0 |
-// | 2 | [trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/trickster) | 1216 | 1-0-0 |
-// | 3 | [coward](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/coward) | 1184 | 0-1-0 |
-// | 4 | [hunter](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/hunter) | 1184 | 0-1-0 |
+// | 1 | [brawler](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/brawler) | 1216 | 1-0-0 |
+// | 2 | [trickster](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/trickster) | 1216 | 1-0-0 |
+// | 3 | [coward](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/coward) | 1184 | 0-1-0 |
+// | 4 | [hunter](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/hunter) | 1184 | 0-1-0 |
 //
-// [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena)
+// [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2)

@@ -7,8 +7,8 @@ package z3
 import (
 	"testing"
 
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena"
-	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2"
+	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bots/starter/v2"
 	_ "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/testbots/crasher"
 )
 
@@ -62,13 +62,13 @@ func main(cur realm) {
 // · · · · · · $ · ·
 // ```
 //
-// [« start](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/1/0) · [‹ prev](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/1/8)
+// [« start](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1/0) · [‹ prev](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1/8)
 //
 // Turn 9: brawler **attack** (stole a coin), realm-crasher **attack** (stole a coin)
 //
 // ## Key moments
 //
-// - [Turn 9](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/1/9): brawler stole a coin from realm-crasher
-// - [Turn 9](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:match/1/9): realm-crasher stole a coin from brawler
+// - [Turn 9](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1/9): brawler stole a coin from realm-crasher
+// - [Turn 9](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:match/1/9): realm-crasher stole a coin from brawler
 //
-// Bots: [brawler](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/brawler) · [realm-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena:bot/realm-crasher) · [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena)
+// Bots: [brawler](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/brawler) · [realm-crasher](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2:bot/realm-crasher) · [Back to the arena](/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2)

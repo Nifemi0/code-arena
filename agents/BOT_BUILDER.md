@@ -12,7 +12,7 @@ README if they change.
 | Rules package (import this) | `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/bot` |
 | Match engine (for local tests) | `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/game` |
 | Starter strategies (opponents) | `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/strategies` |
-| Arena realm | `gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena` |
+| Arena realm | `gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2` |
 | Chain | `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443` (gnomcp profile `testnet`) |
 
 ## 1. Learn the rules from the chain, not from memory
