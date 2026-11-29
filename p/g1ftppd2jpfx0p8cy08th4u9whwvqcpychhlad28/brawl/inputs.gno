@@ -24,6 +24,17 @@ func Encode(move, act int) byte { return alphabet[move+17*act] }
 // each one ended with. Short inputs mean standing still for the rest; a bad
 // character panics.
 func Play(seed uint32, classA, classB int, inA, inB string) (int, int) {
+	return play(seed, classA, classB, inA, inB, false)
+}
+
+// Duel is Play for a ghost: every run is recorded from A's corner, so B's
+// inputs (an earlier run) are turned round to play from the far corner. The
+// floor is mirrored through the middle, so the ghost sees the same arena.
+func Duel(seed uint32, classA, classB int, inA, inB string) (int, int) {
+	return play(seed, classA, classB, inA, inB, true)
+}
+
+func play(seed uint32, classA, classB int, inA, inB string, mirrorB bool) (int, int) {
 	g := New(seed, classA, classB)
 	if len(inA) > Ticks || len(inB) > Ticks {
 		panic("brawl: inputs longer than a match")
@@ -43,10 +54,26 @@ func Play(seed uint32, classA, classB int, inA, inB string) (int, int) {
 				panic("brawl: bad input character")
 			}
 			m1, a1 = decMove[c], decAct[c]
+			if mirrorB && m1 != Still {
+				m1 = (m1 + 8) % 16
+			}
 		}
 		g.Step(m0, a0, m1, a1)
 	}
 	return g.F[0].Gold, g.F[1].Gold
+}
+
+// Valid reports whether s is a well-formed set of inputs for one fighter.
+func Valid(s string) bool {
+	if len(s) > Ticks {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 128 || decMove[s[i]] < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func in(s string, t int) (int, int) {
