@@ -1,6 +1,6 @@
-require(process.argv[2]);
+require(require("path").resolve(process.argv[2]));
 const R = globalThis.Rules;
-const gg = require("fs").readFileSync(process.argv[3], "utf8");
+const gg = require("fs").readFileSync(require("path").resolve(process.argv[3]), "utf8");
 // reuse ghostgen's float player bot
 const makeBot = (new Function("R", gg.slice(gg.indexOf("function lcg"), gg.indexOf("const LEVELS")) + "; return makeBot;"))(R);
 const players = { weak: { think: 4, idle: .15, noise: 3000, fight: .4 }, decent: { think: 2, idle: .04, noise: 1500, fight: .7 }, strong: { think: 1, idle: 0, noise: 300, fight: 1 } };

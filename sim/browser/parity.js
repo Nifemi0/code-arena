@@ -1,4 +1,4 @@
-require(process.argv[2]);
+require(require("path").resolve(process.argv[2]));
 const R = globalThis.Rules;
 function gen(seed) {
   let s = seed >>> 0, dir = 0, hold = 0, out = "";
