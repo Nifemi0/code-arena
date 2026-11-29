@@ -16,7 +16,7 @@ func who(g *Ghost) string {
 	}
 	s := g.Player.String()
 	if len(s) < 12 {
-		return "house"
+		return s
 	}
 	return s[:6] + "…" + s[len(s)-4:]
 }
@@ -32,26 +32,24 @@ func Render(path string) string {
 		if g == nil {
 			return "No such ghost: it may have dropped off the top 10."
 		}
-		if g.Vs == 0 {
-			return ufmt.Sprintf("# %s\n\nA house ghost (%s) in the %s.\n", g.Name, classNames[g.Class], rules.ArenaName(g.Seed))
-		}
-		return ufmt.Sprintf("# Ghost #%d\n\n**%s** (%s) scored **%d - %d** against [ghost #%d](:ghost/%d) in the %s, block %d. The chain replayed the run before accepting it.\n",
-			g.ID, who(g), classNames[g.Class], g.Gold, g.GhostGold, g.Vs, g.Vs, rules.ArenaName(g.Seed), int(g.Height))
+		return ufmt.Sprintf("# Ghost #%d\n\n**%s** (%s) scored **%d - %d** against the Hard bot in the %s, block %d. The chain replayed the run before accepting it. You can fight this run as a ghost in the game.\n",
+			g.ID, who(g), classNames[g.Class], g.Gold, g.BotGold, rules.ArenaName(g.Seed), int(g.Height))
 	}
 	var b strings.Builder
 	b.WriteString("# Code Arena brawl\n\n")
-	b.WriteString("Fight a ghost (an earlier player's run) in the browser. Every score on this board was replayed by the chain before it counted.\n\n")
+	b.WriteString("Ranked runs are against the Hard bot. Every score on this board was replayed by the chain before it counted, and each one can be fought as a ghost.\n\n")
 	b.WriteString("## Top 10\n\n")
 	if board[0] == "" {
-		b.WriteString("Nobody yet. Beat a house ghost to get on the board.\n")
+		b.WriteString("Nobody yet. Play a ranked run against the Hard bot to get on the board.\n")
 	} else {
-		b.WriteString("| # | Player | Class | Gold | Arena | Ghost |\n|---|---|---|---|---|---|\n")
+		b.WriteString("| # | Player | Class | Gold | Hard bot | Arena | Ghost |\n|---|---|---|---|---|---|---|\n")
 		for i, enc := range board {
 			if enc == "" {
 				break
 			}
 			g := decode(enc)
-			b.WriteString(ufmt.Sprintf("| %d | %s | %s | %d | %s | [#%d](:ghost/%d) |\n", i+1, who(g), classNames[g.Class], g.Gold, rules.ArenaName(g.Seed), g.ID, g.ID))
+			b.WriteString(ufmt.Sprintf("| %d | %s | %s | %d | %d | %s | [#%d](:ghost/%d) |\n",
+				i+1, who(g), classNames[g.Class], g.Gold, g.BotGold, rules.ArenaName(g.Seed), g.ID, g.ID))
 		}
 	}
 	b.WriteString(ufmt.Sprintf("\n%d runs so far.\n", runs))

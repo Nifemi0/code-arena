@@ -56,3 +56,27 @@ func TestParity(t *testing.T) {
 	}
 	t.Logf("PARITY %s", out)
 }
+
+func botFingerprint(seed uint32, ca, level int, inA string) string {
+	g := New(seed, ca, BotClass[level][seed%3])
+	b := NewBot(level, seed)
+	var h uint32
+	for t := 0; t < Ticks; t++ {
+		m0, a0 := in(inA, t)
+		m1, a1 := b.Act(g, 1)
+		g.Step(m0, a0, m1, a1)
+		for s := 0; s < 2; s++ {
+			f := g.F[s]
+			h = h*31 + uint32(f.X+7*f.Y+13*f.Gold)
+		}
+	}
+	return strconv.Itoa(g.F[0].Gold) + "-" + strconv.Itoa(g.F[1].Gold) + ":" + strconv.FormatUint(uint64(h), 10)
+}
+
+func TestBotParity(t *testing.T) {
+	out := ""
+	for i := 0; i < 18; i++ {
+		out += botFingerprint(uint32(i*5+1), i%5, i%3, gen(uint32(100+i))) + " "
+	}
+	t.Logf("BOTPARITY %s", out)
+}

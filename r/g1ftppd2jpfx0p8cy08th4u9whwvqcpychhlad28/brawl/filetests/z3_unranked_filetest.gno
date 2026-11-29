@@ -1,6 +1,6 @@
 // PKGPATH: gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/z3
 
-// After a top run, weaker ones are only counted: no replay, nothing stored.
+// Practice runs, weaker ranked runs and ghost duels are only counted: no replay, nothing stored.
 package z3
 
 import (
@@ -21,13 +21,15 @@ func run(c int) string {
 var still = strings.Repeat(string(rules.Encode(rules.Still, rules.None)), 600)
 
 func main(cur realm) {
-	brawl.Submit(cross(cur), 1, rules.Reader, "Tester", run(0), 4, 26)
-	println(brawl.Submit(cross(cur), 1, rules.Coward, "Tester", still, 0, 0))
-	println(brawl.Submit(cross(cur), 2, rules.Coward, "Tester", run(3), 3, 0))
+	brawl.Submit(cross(cur), brawl.HardBot, 0, rules.Reader, "Tester", run(0), 3, 61)
+	println(brawl.Submit(cross(cur), brawl.EasyBot, 7, rules.Coward, "Tester", still, 40, 1))
+	println(brawl.Submit(cross(cur), brawl.HardBot, 4, rules.Coward, "Tester", run(3), 0, 64))
+	println(brawl.Submit(cross(cur), 10, 0, rules.Hunter, "Tester", run(5), 9, 2))
 	println(brawl.RunCount(), brawl.Top())
 }
 
 // Output:
 // 0
 // 0
-// 3 [{"id":4,"player":"g1rlwtj72r2qqm2gke0lps0af0ermmdl9wnwyt3q","name":"Tester","class":4,"seed":0,"arena":"Tavern","vs":1,"gold":4,"ghostGold":26,"height":123}]
+// 0
+// 4 [{"id":10,"player":"g1rlwtj72r2qqm2gke0lps0af0ermmdl9wnwyt3q","name":"Tester","class":4,"seed":0,"arena":"Tavern","gold":3,"botGold":61,"height":123}]

@@ -1,6 +1,6 @@
 // PKGPATH: gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/z1
 
-// A run good enough for the top 10 is replayed, then saved with its inputs.
+// A ranked run good enough for the top 10 is replayed, then kept as a ghost.
 package z1
 
 import (
@@ -21,21 +21,23 @@ func run(c int) string {
 var still = strings.Repeat(string(rules.Encode(rules.Still, rules.None)), 600)
 
 func main(cur realm) {
-	id := brawl.Submit(cross(cur), 1, rules.Reader, "Tester", run(0), 4, 26)
+	id := brawl.Submit(cross(cur), brawl.HardBot, 0, rules.Reader, "Tester", run(0), 3, 61)
 	println(brawl.GhostJSON(id))
+	println(brawl.GhostInputs(id) == run(0))
 	println(brawl.Render(""))
 }
 
 // Output:
-// {"id":4,"player":"g1uaj9za4jkmc4e49h2a2n0cru7jfv60lgcxcjf4","name":"Tester","class":4,"seed":0,"arena":"Tavern","vs":1,"gold":4,"ghostGold":26,"height":123}
+// {"id":10,"player":"g1uaj9za4jkmc4e49h2a2n0cru7jfv60lgcxcjf4","name":"Tester","class":4,"seed":0,"arena":"Tavern","gold":3,"botGold":61,"height":123}
+// true
 // # Code Arena brawl
 //
-// Fight a ghost (an earlier player's run) in the browser. Every score on this board was replayed by the chain before it counted.
+// Ranked runs are against the Hard bot. Every score on this board was replayed by the chain before it counted, and each one can be fought as a ghost.
 //
 // ## Top 10
 //
-// | # | Player | Class | Gold | Arena | Ghost |
-// |---|---|---|---|---|---|
-// | 1 | Tester | Reader | 4 | Tavern | [#4](:ghost/4) |
+// | # | Player | Class | Gold | Hard bot | Arena | Ghost |
+// |---|---|---|---|---|---|---|
+// | 1 | Tester | Reader | 3 | 61 | Tavern | [#10](:ghost/10) |
 //
 // 1 runs so far.
