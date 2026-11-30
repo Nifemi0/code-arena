@@ -39,8 +39,8 @@
     item(c, extra) { return Object.assign({ id: this.nextId++, cell: c, x: (c % R.Size) + .5, y: ((c / R.Size) | 0) + .5 }, extra); }
     get coins() { return [...this.coinAt.values()]; }
     get over() { return this.g.over; }
-    get left() { return Math.max(0, (R.Ticks - this.g.T) / R.TPS - this.alpha * DT); }
-    get rush() { return R.Ticks - this.g.T <= R.RushTicks; }
+    get left() { return Math.max(0, (this.g.End - this.g.T) / R.TPS - this.alpha * DT); }
+    get rush() { return this.g.End - this.g.T <= R.RushTicks; }
     winner() { return this.g.winner(); }
     clear() { return this.g.clear(this.g.F[0], this.g.F[1]); }
     act(s, name) { if (ACT[name]) this.pending[s] = ACT[name]; }

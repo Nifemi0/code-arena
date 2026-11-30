@@ -49,7 +49,7 @@
   class Game {
     constructor(seed, classA, classB) {
       seed = seed >>> 0;
-      this.Seed = seed; this.Arena = seed % 3; this.T = 0;
+      this.Seed = seed; this.Arena = seed % 3; this.T = 0; this.End = Ticks;
       this.Floor = new Uint8Array(Cells); this.Coin = new Uint8Array(Cells); this.Power = new Uint8Array(Cells);
       this.nearWall = new Uint8Array(Cells);
       this.NCoins = 0; this.NPower = 0; this.jackpot = false; this.rushOn = false;
@@ -80,7 +80,7 @@
     rand() { this.rng = (Math.imul(this.rng, 1103515245) + 12345) >>> 0; return this.rng >>> 8; }
     randCell() { return Math.floor(this.rand() * Cells / 16777216); }
     floor(x, y) { return x < 0 || y < 0 || x >= Size || y >= Size ? Empty : this.Floor[y * Size + x]; }
-    get over() { return this.T >= Ticks; }
+    get over() { return this.T >= this.End; }
     winner() { const a = this.F[0].Gold, b = this.F[1].Gold; return a > b ? 0 : b > a ? 1 : -1; }
     emit(e) { this.events.push(e); }
 
@@ -103,7 +103,7 @@
 
     step(move0, act0, move1, act1) {
       let t = this.T;
-      if (t >= Ticks) return;
+      if (t >= this.End) return;
       if (act0 !== None || act1 !== None) {
         if (t % 2 === 0) { this.act(0, move0, act0); this.act(1, move1, act1); }
         else { this.act(1, move1, act1); this.act(0, move0, act0); }
@@ -124,7 +124,7 @@
         const f = this.F[s], c = q(f.Y, U) * Size + q(f.X, U);
         if (c !== f.Cell) { f.Cell = c; this.land(s, t); }
       }
-      if (t === Ticks / 2 && !this.jackpot) {
+      if (t === (this.End / 2 | 0) && !this.jackpot) {
         this.jackpot = true;
         if (this.Coin[jackCell] === 0) this.NCoins++;
         this.Coin[jackCell] = 3;
@@ -132,7 +132,7 @@
         if (b.Cell === jackCell) b.Cell = -1;
         this.emit({ type: "jackpot", cell: jackCell });
       }
-      if (t === Ticks - RushTicks && !this.rushOn) { this.rushOn = true; this.nextCoin = t; this.emit({ type: "rush" }); }
+      if (t === this.End - RushTicks && !this.rushOn) { this.rushOn = true; this.nextCoin = t; this.emit({ type: "rush" }); }
       if (t >= this.nextCoin) {
         this.nextCoin = t + CoinEvery;
         let limit = MaxCoins;

@@ -154,6 +154,7 @@ type Game struct {
 	Seed      uint32
 	Arena     int
 	T         int // ticks played
+	End       int // match length in ticks (Ticks unless set with NewLength)
 	F         [2]Fighter
 	Floor     [Cells]byte // Empty, Wall, Pad, Trap
 	Coin      [Cells]byte // gold on each square: 0, 1, or 3 for the jackpot
@@ -218,7 +219,7 @@ func (g *Game) floor(x, y int) byte {
 
 // New sets up a match. The seed picks the arena and lays out terrain and coins.
 func New(seed uint32, classA, classB int) *Game {
-	g := &Game{Seed: seed, Arena: int(seed % 3)}
+	g := &Game{Seed: seed, Arena: int(seed % 3), End: Ticks}
 	g.rng = seed*7919 + 17
 	for k, list := range layouts[g.Arena] {
 		for i := 0; i+1 < len(list); i += 2 {
@@ -301,7 +302,18 @@ func (g *Game) spawnPair(power bool, val int) {
 	}
 }
 
-func (g *Game) Over() bool { return g.T >= Ticks }
+func (g *Game) Over() bool { return g.T >= g.End }
+
+// NewLength is New for a longer or shorter match (rooms use it); the jackpot
+// still drops at half time and the gold rush fills the last 10 seconds.
+func NewLength(seed uint32, classA, classB, ticks int) *Game {
+	if ticks < 2*RushTicks {
+		panic("brawl: match too short")
+	}
+	g := New(seed, classA, classB)
+	g.End = ticks
+	return g
+}
 
 // Winner is 0 or 1, or -1 for a draw.
 func (g *Game) Winner() int {
@@ -318,7 +330,7 @@ func (g *Game) Winner() int {
 // Step runs one tick. move is a direction 0..15 or Still; act is an action.
 func (g *Game) Step(move0, act0, move1, act1 int) {
 	t := g.T
-	if t >= Ticks {
+	if t >= g.End {
 		return
 	}
 	// actions first; the side that goes first swaps every tick
@@ -358,7 +370,7 @@ func (g *Game) Step(move0, act0, move1, act1 int) {
 		b.Cell = c
 		g.land(b, t)
 	}
-	if t == Ticks/2 && !g.jackpot {
+	if t == g.End/2 && !g.jackpot {
 		g.jackpot = true
 		c := Mid*Size + Mid
 		if g.Coin[c] == 0 {
@@ -372,7 +384,7 @@ func (g *Game) Step(move0, act0, move1, act1 int) {
 			b.Cell = -1
 		}
 	}
-	if t == Ticks-RushTicks && !g.rushOn {
+	if t == g.End-RushTicks && !g.rushOn {
 		g.rushOn = true
 		g.nextCoin = t
 	}
