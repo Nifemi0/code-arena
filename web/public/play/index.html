@@ -1,4 +1,5 @@
-<title>Code Arena</title>
+<meta charset="utf-8">
+<title>Code Arena · Gnome Tavern</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6,8 +7,8 @@
 <style>
 /* Layout: full-screen 3D stage, HUD pinned top, joystick bottom-left, action buttons bottom-right, menus as overlays. */
 :root {
-  --bg: #07061a; --panel: rgba(18, 15, 46, .82); --line: rgba(139, 123, 255, .35);
-  --text: #f4f1ff; --muted: #a49fd0; --gold: #ffc53d; --you: #2ee6d6; --rival: #ff4fa3; --danger: #ff4f4f;
+  --bg: #120a06; --panel: rgba(40, 22, 12, .86); --line: rgba(255, 178, 92, .32);
+  --text: #fff4e6; --muted: #d4b48e; --wood: #5a3418; --wood-d: #2e1a0c; --gold: #ffc53d; --you: #2ee6d6; --rival: #ff4fa3; --danger: #ff4f4f;
   --display: "Bungee", "Impact", system-ui, sans-serif;
   --body: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -82,14 +83,20 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 .btn { font: 700 13px var(--body); letter-spacing: .05em; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; padding: 12px 18px; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.overlay { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: radial-gradient(120% 80% at 50% 0%, rgba(80, 40, 170, .55), rgba(7, 6, 26, .92) 60%); touch-action: pan-y;
+.overlay { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: radial-gradient(90% 60% at 50% 0%, rgba(255, 150, 60, .38), rgba(60, 26, 10, .6) 45%, rgba(18, 10, 6, .94) 75%); touch-action: pan-y;
   padding: calc(env(safe-area-inset-top, 0px) + 22px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 22px) max(16px, env(safe-area-inset-left, 0px)); }
 .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 16px; }
-.logo { font-family: var(--display); font-size: clamp(38px, 11vw, 72px); line-height: .95; text-align: center; background: linear-gradient(180deg, #fff 30%, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #5a2bb0); }
+.sign { position: relative; box-sizing: border-box; margin: 18px auto 0; padding: 14px 22px 12px; border-radius: 14px; text-align: center; width: min(100%, 460px);
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 22px), linear-gradient(180deg, #7a4a24, var(--wood) 60%, #43260f);
+  border: 3px solid var(--wood-d); box-shadow: 0 10px 0 -4px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,200,120,.18), 0 0 50px -10px rgba(255,160,60,.6); }
+.sign::before, .sign::after { content: ""; position: absolute; top: -20px; width: 3px; height: 20px; background: #b08850; }
+.sign::before { left: 22%; } .sign::after { right: 22%; }
+.kicker { font-family: var(--display); font-size: 13px; letter-spacing: .18em; color: #ffd890; }
+.logo { font-family: var(--display); font-size: clamp(38px, 11vw, 72px); line-height: .95; text-align: center; background: linear-gradient(180deg, #fff6d8 30%, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #3a1c06); }
 .sub { text-align: center; color: var(--muted); max-width: 46ch; margin: 0 auto; line-height: 1.45; }
 .label { font-family: var(--display); font-size: 14px; letter-spacing: .04em; }
 .roster { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.card { position: relative; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 2px solid var(--line); padding: 6px 4px 8px; cursor: pointer; text-align: center; color: var(--text); font: inherit; overflow: hidden; }
+.card { position: relative; border-radius: 16px; background: linear-gradient(180deg, rgba(255,210,150,.10), rgba(255,255,255,.02)); border: 2px solid var(--line); padding: 6px 4px 8px; cursor: pointer; text-align: center; color: var(--text); font: inherit; overflow: hidden; }
 .card img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); transition: transform .2s; }
 .card .cn { font-family: var(--display); font-size: 11px; color: var(--c); }
 .card[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 26px -6px var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(255,255,255,.02)); }
@@ -107,6 +114,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 .go { display: flex; gap: 10px; }
 .big { flex: 1; padding: 16px; border-radius: 16px; font-family: var(--display); font-size: 20px; cursor: pointer; border: 0; }
 .big.primary { background: linear-gradient(180deg, #ffd66b, var(--gold)); color: #2a1800; box-shadow: 0 6px 0 #a77a12; }
+.big.primary:hover { filter: brightness(1.06); }
 .big.secondary { flex: .7; background: var(--panel); color: var(--text); border: 1px solid var(--line); font-size: 15px; }
 .big:active { transform: translateY(3px); box-shadow: none; }
 .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; color: var(--muted); text-align: center; }
@@ -119,6 +127,16 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 .result .chain.ok { color: #7dff9a; }
 .result .chain.bad { color: #ff6b6b; }
 .result img { height: 220px; margin: 0 auto; filter: drop-shadow(0 0 30px var(--c)); }
+.keeper { position: fixed; z-index: 7; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 140px); max-width: min(290px, calc(100% - 20px));
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 16px; pointer-events: none;
+  background: linear-gradient(180deg, #6a3e1c, #3c220e); border: 2px solid #a8743c; box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  transform: translateX(calc(-100% - 20px)); transition: transform .32s cubic-bezier(.2,1.3,.4,1); }
+.keeper.show { transform: none; }
+.keeper .pic, .say-keeper .pic { width: 46px; height: 46px; flex: none; border-radius: 50%; background: #ffcf7a; border: 2px solid #ffe0a8; overflow: hidden; }
+.keeper .pic svg, .say-keeper .pic svg { display: block; width: 100%; height: 100%; }
+.keeper b, .say-keeper b { display: block; font-family: var(--display); font-weight: 400; font-size: 10px; letter-spacing: .08em; color: #ffd890; }
+.keeper span, .say-keeper span { display: block; font-weight: 700; font-size: 15px; line-height: 1.2; color: #fff4e6; }
+.say-keeper { display: flex; gap: 10px; align-items: center; justify-content: center; text-align: left; margin: 0 auto; padding: 6px 14px 6px 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
 .loading { position: fixed; inset: 0; display: grid; place-content: center; font-family: var(--display); z-index: 20; background: var(--bg); }
 @media (max-width: 560px) {
   .card .cn { font-size: 8px; }
@@ -130,12 +148,12 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
   .meter { width: 64px; }
   .stick { width: 120px; height: 120px; }
 }
-@media (prefers-reduced-motion: reduce) { .banner.show { animation-duration: .01s; } .clock.low { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .banner.show { animation-duration: .01s; } .clock.low { animation: none; } .keeper { transition: none; } }
 </style>
 
 <div id="stage"></div>
 <div class="vignette" id="vignette"></div>
-<div class="loading" id="loading">LOADING ARENA</div>
+<div class="loading" id="loading">OPENING THE TAVERN</div>
 
 <div class="hud" id="hud" hidden>
   <div class="side" id="sideA" style="--c: var(--you)">
@@ -155,6 +173,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 <div class="arrow" id="arrowRival" style="--c: var(--rival)" hidden></div>
 <div class="arrow" id="arrowGold" style="--c: var(--gold)" hidden></div>
 <div class="banner" id="banner"></div>
+<div class="keeper" id="keeper" aria-live="polite"><div class="pic" id="keeperPic"></div><div><b>OLD GNORBERT, BARKEEP</b><span id="keeperLine"></span></div></div>
 
 <div class="controls" id="playPad" hidden>
   <div class="stick" id="stick" aria-label="Move"><div class="knob" id="knob"></div></div>
@@ -175,14 +194,14 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 
 <div class="overlay" id="menu" hidden>
   <div class="wrap">
-    <div class="logo">CODE<br>ARENA</div>
-    <p class="sub">A one-minute brawl for gold. Grab coins, rob your rival, land your special. Same rules the Gno.land chain referees, running live in your browser.</p>
-    <div class="label">Choose your fighter</div>
+    <div class="sign"><div class="kicker">GNOME TAVERN</div><div class="logo">CODE<br>ARENA</div></div>
+    <p class="sub">A one-minute bar fight for gold. Grab coins, rob your rival, land your special. The Gno.land chain replays every punch to check the score.</p>
+    <div class="label">Pick your brawler</div>
     <div class="roster" id="roster"></div>
     <div class="detail" id="detail"></div>
-    <div class="label">Opponent</div>
+    <div class="label">Who you fight</div>
     <div class="chips" id="levels"></div>
-    <div class="label">Arena</div>
+    <div class="label">Where</div>
     <div class="chips" id="arenas"></div>
     <div class="go">
       <button class="big primary" id="playBtn">FIGHT</button>
@@ -216,9 +235,9 @@ const CLASS = [
   { key: "reader", name: "Reader", color: "#8b9bff", special: "Coin Magnet", desc: "Yanks the 2 nearest coins within 4 squares straight into its hands." },
 ];
 const ARENAS = [
-  { name: "Tavern", blurb: "Tables block the way", fog: 0x1a0d08, floor: ["#3a2214", "#4a2c1a"], light: 0xffa14a, rim: [0xff8a3d, 0xffc53d], sky: 0x120806 },
-  { name: "Rooftop", blurb: "Speed pads launch you", fog: 0x0a0a24, floor: ["#14142e", "#1c1c40"], light: 0x9db4ff, rim: [0x2ee6d6, 0xff4fa3], sky: 0x070618 },
-  { name: "Scrapyard", blurb: "Traps eat your gold", fog: 0x161008, floor: ["#2a2118", "#33281c"], light: 0xffd08a, rim: [0xff6b3d, 0xd9ff4a], sky: 0x0c0905 },
+  { name: "Tavern", blurb: "Mind the tables", fog: 0x1a0d08, floor: ["#3a2214", "#4a2c1a"], light: 0xffa14a, rim: [0xff8a3d, 0xffc53d], sky: 0x120806 },
+  { name: "Rooftop", blurb: "The tavern roof. Pads launch you", fog: 0x0a0a24, floor: ["#14142e", "#1c1c40"], light: 0x9db4ff, rim: [0x2ee6d6, 0xff4fa3], sky: 0x070618 },
+  { name: "Scrapyard", blurb: "The back yard. Traps eat gold", fog: 0x161008, floor: ["#2a2118", "#33281c"], light: 0xffd08a, rim: [0xff6b3d, 0xd9ff4a], sky: 0x0c0905 },
 ];
 const POWER = [
   { name: "SHIELD", color: 0x4fc3ff },
@@ -334,15 +353,185 @@ const trapTex = canvasTex(256, 256, (g) => {
   g.fillStyle = "#ff3b3b"; g.shadowColor = "#ff3b3b"; g.shadowBlur = 30; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill();
 });
 
+// ---------- tavern dressing (shared geometry and materials, built once) ----------
+const plankTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = "#5a3418"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 32) { g.fillStyle = x % 64 ? "#64391b" : "#52301a"; g.fillRect(x, 0, 30, h); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x + 30, 0, 2, h); }
+  noise(g, w, h, 2500, .2);
+});
+const shelfTex = canvasTex(1024, 256, (g, w, h) => {
+  g.fillStyle = "#3e2412"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 40) { g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(x, 0, 2, h); }
+  const cols = ["#3fa34d", "#b8402e", "#d9a441", "#5a7fd1", "#8f4bb8"];
+  for (const y of [110, 236]) {
+    g.fillStyle = "#2a160a"; g.fillRect(0, y, w, 14);
+    for (let x = 16, i = 0; x < w - 30; x += 30 + (i * 7) % 16, i++) {
+      if (i % 5 === 2) { g.fillStyle = "#e8c27a"; g.fillRect(x, y - 34, 24, 34); g.fillStyle = "#fff6dc"; g.fillRect(x - 2, y - 41, 28, 9); continue; }
+      const bh = 40 + (i * 13) % 28, bw = 14 + (i % 3) * 3;
+      g.fillStyle = cols[i % 5]; g.fillRect(x, y - bh, bw, bh); g.fillRect(x + bw / 2 - 3, y - bh - 14, 6, 14);
+      g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x + 2, y - bh + 4, 3, bh - 8);
+    }
+  }
+  noise(g, w, h, 4000, .15);
+});
+const barrelTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#7a4520"; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 21) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, 0, 2, h); }
+  g.fillStyle = "#3a3632"; for (const y of [14, 56, 100]) g.fillRect(0, y, w, 10);
+  noise(g, w, h, 1500, .2);
+});
+const brickTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = "#3a1a14"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -16 : 0; x < w; x += 32) { g.fillStyle = (x + y) % 3 ? "#7a3626" : "#8a4430"; g.fillRect(x + 1, y + 1, 30, 14); }
+  noise(g, w, h, 1500, .2);
+});
+const coinFaceTex = canvasTex(128, 128, (g) => {
+  const r = g.createRadialGradient(54, 50, 6, 64, 64, 64);
+  r.addColorStop(0, "#fff2a8"); r.addColorStop(.6, "#ffc23d"); r.addColorStop(1, "#b37400");
+  g.fillStyle = r; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
+  g.strokeStyle = "#a86a00"; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke();
+  // a little gnome hat stamped in the middle
+  g.fillStyle = "#a86a00"; g.beginPath(); g.moveTo(64, 26); g.quadraticCurveTo(80, 60, 90, 84); g.lineTo(38, 84); g.quadraticCurveTo(48, 60, 64, 26); g.fill();
+  g.fillStyle = "#ffe48a"; g.fillRect(36, 84, 56, 10);
+});
+const MAT = {
+  plank: new THREE.MeshStandardMaterial({ map: plankTex, roughness: .9 }),
+  beam: new THREE.MeshStandardMaterial({ color: 0x3a2210, roughness: .9 }),
+  shelf: new THREE.MeshStandardMaterial({ map: shelfTex, roughness: .9 }),
+  counterTop: new THREE.MeshStandardMaterial({ color: 0x6e3c18, roughness: .45, metalness: .1 }),
+  barrel: new THREE.MeshStandardMaterial({ map: barrelTex, roughness: .8 }),
+  brick: new THREE.MeshStandardMaterial({ map: brickTex, roughness: 1 }),
+  iron: new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: .6, metalness: .6 }),
+  lantern: new THREE.MeshBasicMaterial({ color: 0xffc46a }),
+  fire: new THREE.SpriteMaterial({ map: softTex, color: 0xff7a1a, blending: THREE.AdditiveBlending, depthWrite: false }),
+  glow: new THREE.SpriteMaterial({ map: softTex, color: 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8 }),
+  smoke: new THREE.SpriteMaterial({ map: softTex, color: 0x8a8090, transparent: true, depthWrite: false, opacity: .3 }),
+  mugGlass: new THREE.MeshStandardMaterial({ color: 0xffb21e, roughness: .25, metalness: .2, emissive: 0x7a4200, emissiveIntensity: .8 }),
+  foam: new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: .9, emissive: 0x554a3a }),
+  tableMug: new THREE.MeshStandardMaterial({ color: 0xffc53d, emissive: 0x553300 }),
+};
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  barrel: new THREE.LatheGeometry([[0, -.5], [.4, -.5], [.47, -.25], [.5, 0], [.47, .25], [.4, .5], [0, .5]].map(([x, y]) => new THREE.Vector2(x, y)), 12),
+  lantern: new THREE.SphereGeometry(.28, 10, 8),
+  mugBody: new THREE.CylinderGeometry(.3, .27, .55, 14),
+  foam: new THREE.SphereGeometry(.32, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  foamBlob: new THREE.SphereGeometry(.13, 8, 6),
+  handle: new THREE.TorusGeometry(.17, .05, 6, 12, Math.PI),
+  tableTop: new THREE.CylinderGeometry(.75, .75, .14, 20),
+  tableLeg: new THREE.CylinderGeometry(.14, .22, .9, 10),
+  smallMug: new THREE.CylinderGeometry(.12, .12, .22, 10),
+  smallFoam: new THREE.CylinderGeometry(.13, .13, .06, 10),
+};
+function block(root, mat, w, h, d, x, y, z) {
+  const m = new THREE.Mesh(GEO.box, mat); m.scale.set(w, h, d); m.position.set(x, y, z); root.add(m); return m;
+}
+function barrel(root, x, y, z, s = 1, side = false) {
+  const m = new THREE.Mesh(GEO.barrel, MAT.barrel);
+  m.scale.setScalar(s * 1.3); m.position.set(x, y + (side ? .5 : .5) * s * 1.3, z);
+  if (side) m.rotation.x = Math.PI / 2;
+  root.add(m); return m;
+}
+function lantern(root, x, y, z, flames) {
+  block(root, MAT.iron, .06, .9, .06, x, y + .7, z);
+  const l = new THREE.Mesh(GEO.lantern, MAT.lantern); l.position.set(x, y, z); root.add(l);
+  const glow = new THREE.Sprite(MAT.glow); glow.scale.set(3, 3, 1); glow.position.set(x, y, z); root.add(glow);
+  flames.push({ s: glow, base: 3, ph: Math.random() * 9 });
+}
+function signTex(text, sub) {
+  return canvasTex(512, 192, (g, w, h) => {
+    g.fillStyle = "#5a3418"; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 48) { g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(0, y, w, 3); }
+    g.strokeStyle = "#2e1a0c"; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffc53d";
+    g.font = "58px Bungee, Impact, sans-serif"; g.fillText(text, w / 2, sub ? 78 : h / 2);
+    if (sub) { g.font = "30px Bungee, Impact, sans-serif"; g.fillStyle = "#ffe8b8"; g.fillText(sub, w / 2, 138); }
+  });
+}
+// The camera sits toward -x/+z, so the far sides are +x and -z: dress those, keep the near sides low.
+function dressTavern(root, half, flames) {
+  const back = -(half + 3.4), side = half + 3.4, L = half * 2 + 8;
+  block(root, MAT.plank, L, 7, .4, 0, 3.5, back);
+  block(root, MAT.plank, .4, 7, L, side, 3.5, 0);
+  // shelves of bottles behind the bar
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(half * 1.5, 2.6), MAT.shelf); sh.position.set(-2, 3.1, back + .22); root.add(sh);
+  // the bar counter
+  block(root, MAT.plank, half * 1.7, 1.15, .9, -1, .58, -(half + 1.7));
+  block(root, MAT.counterTop, half * 1.7 + .3, .14, 1.15, -1, 1.2, -(half + 1.7));
+  for (let i = 0; i < 6; i++) {
+    const x = -half * .75 + i * half * .3, z = -(half + 1.6 - (i % 3) * .15);
+    const mug = new THREE.Mesh(GEO.smallMug, MAT.tableMug); mug.scale.setScalar(1.5); mug.position.set(x, 1.43, z); root.add(mug);
+    const fm = new THREE.Mesh(GEO.smallFoam, MAT.foam); fm.scale.setScalar(1.5); fm.position.set(x, 1.62, z); root.add(fm);
+  }
+  // beams along the far walls, with posts
+  block(root, MAT.beam, L, .45, .45, 0, 6.2, back + .5);
+  block(root, MAT.beam, .45, .45, L, side - .5, 6.2, 0);
+  for (const t of [-1, -.33, .33, 1]) {
+    block(root, MAT.beam, .4, 7, .4, t * (half + 2), 3.5, back + .5);
+    block(root, MAT.beam, .4, 7, .4, side - .5, 3.5, t * (half + 2));
+  }
+  // hearth on the side wall
+  const hz = half * .35;
+  block(root, MAT.brick, 1, 3.4, 3.6, side - .6, 1.7, hz);
+  block(root, MAT.iron, .3, 1.3, 2, side - 1.15, .65, hz);
+  const fire = new THREE.Sprite(MAT.fire); fire.scale.set(2.6, 2.2, 1); fire.position.set(side - 1.4, .8, hz); root.add(fire);
+  flames.push({ s: fire, base: 2.4, ph: 0, fire: true });
+  // barrels by the wall and in the corners
+  const bz0 = -half * .45;
+  barrel(root, side - 1.3, 0, bz0); barrel(root, side - 1.3, 0, bz0 - 1.4); barrel(root, side - 1.3, 1.3, bz0 - .7);
+  barrel(root, side - 1.4, 0, -half * .85, 1, true);
+  barrel(root, -(half + 1.4), 0, -(half + 1.4), .8); barrel(root, half + 1.6, 0, half + 1.6, .8);
+  // hanging lanterns
+  for (const x of [-half * .7, -1, half * .5]) lantern(root, x, 4.8, back + 1.2, flames);
+  for (const z of [-half * .1, half * .75]) lantern(root, side - 1.2, 4.8, z, flames);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), new THREE.MeshBasicMaterial({ map: signTex("GNOME TAVERN") }));
+  sign.position.set(half * .6, 5, back + .25); root.add(sign);
+}
+function dressRoof(root, half, flames, smoke) {
+  const cx = half + 2.6, cz = -(half + 2.6);
+  block(root, MAT.brick, 2.2, 7, 2.2, cx, 1.9, cz);
+  block(root, MAT.iron, 2.5, .3, 2.5, cx, 5.5, cz);
+  for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(MAT.smoke.clone()); s.position.set(cx, 6, cz); root.add(s); smoke.push({ s, x: cx, z: cz, age: i / 5 }); }
+  const px = -(half + 1.8), pz = -(half + 1.8);
+  block(root, MAT.iron, .14, 5, .14, px, 1, pz);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.5), new THREE.MeshBasicMaterial({ map: signTex("GNOME TAVERN", "ROOF ACCESS"), side: THREE.DoubleSide }));
+  sign.position.set(px, 3.2, pz); sign.rotation.y = -Math.PI / 4; root.add(sign);
+  lantern(root, half * .4, 2.2, -(half + 1.6), flames);
+}
+function dressYard(root, half, flames) {
+  const back = -(half + 2.6);
+  block(root, MAT.plank, half * 2 + 6, 3.4, .3, 0, 1.7, back - .8);
+  block(root, MAT.brick, 3.4, 5, .6, half * .3, 2.5, back - .6);
+  block(root, MAT.beam, 1.6, 2.8, .2, half * .3, 1.4, back - .25);
+  lantern(root, half * .3 + 1.2, 3.1, back + .2, flames);
+  for (let i = 0; i < 4; i++) barrel(root, -half * .6 + i * 1.3, 0, back + .4, .9);
+  barrel(root, -half * .6 + .65, 1.17, back + .4, .9);
+  barrel(root, half + 1.8, 0, -half * .2, .9, true); barrel(root, half + 1.8, 0, half * .3, .9);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1), new THREE.MeshBasicMaterial({ map: signTex("BACK DOOR", "TAVERN STAFF") }));
+  sign.position.set(half * .3, 3.4, back - .28); root.add(sign);
+}
+// Tables (and crates) wobble when someone walks into them or a big hit lands close by.
+function bumpTables(x, y, reach, amt) {
+  if (!world) return;
+  for (const t of world.tables) {
+    const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
+    if (d > reach || t.amp > amt * .6) continue;
+    t.amp = amt * t.give; t.ph = 0; t.dx = dx / (d || 1); t.dy = dy / (d || 1);
+    if (mode !== "menu" && clock - lastKnock > 120) { lastKnock = clock; sfx.play(world.arena === 0 ? "knock" : "thud"); }
+  }
+}
+let lastKnock = 0;
+
+const crateGeo = new THREE.BoxGeometry(1.35, 1.2, 1.35);
 function buildWorld(game) {
   if (world) scene.remove(world.root);
   const a = ARENAS[game.arena];
   const root = new THREE.Group();
   scene.add(root);
   scene.background = new THREE.Color(a.sky);
-  scene.fog = new THREE.FogExp2(a.fog, .016);
-
-  root.add(new THREE.HemisphereLight(0xb6a8ff, 0x1a1030, .55));
+  scene.fog = new THREE.FogExp2(a.fog, game.arena === 1 ? .016 : .013);
+  const warm = game.arena !== 1;
+  root.add(new THREE.HemisphereLight(warm ? 0xffc890 : 0xb6a8ff, warm ? 0x2a1208 : 0x1a1030, .55));
   const sun = new THREE.DirectionalLight(a.light, 1.25);
   sun.position.set(-8, 16, 10); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -353,6 +542,7 @@ function buildWorld(game) {
   const rimB = new THREE.PointLight(a.rim[1], 2.2, 26); rimB.position.set(13, 5, 13); rimB.distance = 40; root.add(rimB);
 
   const half = game.size / 2 * S + 1.2;
+  if (game.arena === 0) { rimA.position.set(-2, 5, -(half + 1)); rimB.color.setHex(0xff7a1a); rimB.position.set(half + 1.5, 2.5, half * .35); }
   const slab = new THREE.Mesh(new THREE.BoxGeometry(half * 2, 1, half * 2),
     new THREE.MeshStandardMaterial({ map: floorTex(game.arena), roughness: game.arena === 1 ? .35 : .85, metalness: game.arena === 1 ? .4 : .1 }));
   slab.material.map.wrapS = slab.material.map.wrapT = THREE.RepeatWrapping; slab.material.map.repeat.set(1.6, 1.6);
@@ -365,16 +555,20 @@ function buildWorld(game) {
     root.add(strip);
   }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: a.fog, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; root.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = game.arena === 1 ? -1.6 : -.02; root.add(ground);
+  if (game.arena !== 1) ground.material.color.setHex(game.arena === 0 ? 0x2a160a : 0x2a2014);
+  const flames = [], smoke = [], tables = [];
+  if (game.arena === 0) dressTavern(root, half, flames); else if (game.arena === 1) dressRoof(root, half, flames, smoke); else dressYard(root, half, flames);
   for (let i = 0; i < 4; i++) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 7, 12), new THREE.MeshStandardMaterial({ color: 0x1c1838, roughness: .6, metalness: .4 }));
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 7, 12), warm ? MAT.beam : new THREE.MeshStandardMaterial({ color: 0x1c1838, roughness: .6, metalness: .4 }));
     const sx = i % 2 ? 1 : -1, sz = i < 2 ? 1 : -1;
     p.position.set(sx * (half + 1.4), 2, sz * (half + 1.4)); root.add(p);
-    const col = i % 2 ? a.rim[1] : a.rim[0];
+    const col = warm ? 0xffb050 : i % 2 ? a.rim[1] : a.rim[0];
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 12), new THREE.MeshBasicMaterial({ color: col }));
     lamp.position.set(p.position.x, 5.6, p.position.z); root.add(lamp);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8 }));
     glow.scale.set(4, 4, 1); glow.position.copy(lamp.position); root.add(glow);
+    if (warm) flames.push({ s: glow, base: 4, ph: i * 2 });
   }
   if (game.arena === 1) {
     for (let i = 0; i < 40; i++) {
@@ -388,22 +582,28 @@ function buildWorld(game) {
     }
   }
   const ctex = crateTex(game.arena);
+  const topMat = new THREE.MeshStandardMaterial({ map: ctex, roughness: .8 }), crateMat = new THREE.MeshStandardMaterial({ map: ctex, roughness: .7, metalness: .3 });
   for (const c of game.walls) {
     let m;
     if (game.arena === 0) {
       m = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .14, 20), new THREE.MeshStandardMaterial({ map: ctex, roughness: .8 }));
+      const top = new THREE.Mesh(GEO.tableTop, topMat);
       top.position.y = .9;
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.14, .22, .9, 10), new THREE.MeshStandardMaterial({ color: 0x3a2210 }));
+      const leg = new THREE.Mesh(GEO.tableLeg, MAT.beam);
       leg.position.y = .45; m.add(top, leg);
-      const mug = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .22, 10), new THREE.MeshStandardMaterial({ color: 0xffc53d, emissive: 0x553300 }));
-      mug.position.set(.25, 1.08, .1); m.add(mug);
+      const n = 1 + (c.x * 3 + c.y) % 2;
+      for (let i = 0; i < n; i++) {
+        const mug = new THREE.Mesh(GEO.smallMug, MAT.tableMug), fm = new THREE.Mesh(GEO.smallFoam, MAT.foam);
+        const ax = i ? -.3 : .25, az = i ? -.15 : .1;
+        mug.position.set(ax, 1.08, az); fm.position.set(ax, 1.21, az); m.add(mug, fm);
+      }
       m.traverse((o) => { o.castShadow = true; });
     } else {
-      m = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.2, 1.35), new THREE.MeshStandardMaterial({ map: ctex, roughness: .7, metalness: .3 }));
+      m = new THREE.Mesh(crateGeo, crateMat);
       m.position.y = .6; m.rotation.y = ((c.x * 7 + c.y) % 5) * .2; m.castShadow = true;
     }
     m.position.x = bx(c.x + .5); m.position.z = bz(c.y + .5); root.add(m);
+    tables.push({ m, x: c.x + .5, y: c.y + .5, amp: 0, ph: 0, dx: 0, dy: 0, give: game.arena === 0 ? 1 : .35 });
   }
   for (const c of game.pads) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(.7, 32), new THREE.MeshBasicMaterial({ map: padTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -417,13 +617,27 @@ function buildWorld(game) {
       sp.position.set(bx(c.x + .5) + Math.cos(i) * .4, .15, bz(c.y + .5) + Math.sin(i) * .4); root.add(sp);
     }
   }
-  world = { root, coins: new Map(), power: new Map(), fighters: [] };
+  world = { root, coins: new Map(), power: new Map(), fighters: [], tables, flames, smoke, rims: [rimA, rimB], arena: game.arena };
 }
 
 // ---------- pieces ----------
 const coinGeo = new THREE.CylinderGeometry(.36, .36, .09, 28);
 const coinGlow = new THREE.SpriteMaterial({ map: softTex, color: 0xffb000, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .55 });
-const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd23d, metalness: .6, roughness: .3, emissive: 0xb07800, emissiveIntensity: .8 });
+const coinMat = [new THREE.MeshStandardMaterial({ color: 0xffd23d, metalness: .6, roughness: .3, emissive: 0xb07800, emissiveIntensity: .8 }),
+  new THREE.MeshStandardMaterial({ map: coinFaceTex, metalness: .5, roughness: .35, emissive: 0x8a5a00, emissiveIntensity: .5 })];
+coinMat.push(coinMat[1]);
+// the jackpot is a foaming mug of gold
+function makeMug() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(GEO.mugBody, MAT.mugGlass);
+  const foam = new THREE.Mesh(GEO.foam, MAT.foam); foam.position.y = .25; foam.scale.y = .7;
+  const handle = new THREE.Mesh(GEO.handle, MAT.mugGlass); handle.position.x = .3; handle.rotation.z = -Math.PI / 2;
+  g.add(body, foam, handle);
+  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(GEO.foamBlob, MAT.foam); b.position.set(Math.cos(i * 2.1) * .2, .32 + (i % 2) * .04, Math.sin(i * 2.1) * .2); g.add(b); }
+  const drip = new THREE.Mesh(GEO.foamBlob, MAT.foam); drip.scale.set(.6, 1.3, .6); drip.position.set(-.27, .12, .08); g.add(drip);
+  body.castShadow = true;
+  return g;
+}
 function makeFighter(cls, side) {
   const g = new THREE.Group();
   const t = tex[CLASS[cls].key];
@@ -524,6 +738,38 @@ function say(text) {
   const t = $("ticker"); t.textContent = text; t.style.opacity = 1;
   clearTimeout(tickerTimer); tickerTimer = setTimeout(() => { t.style.opacity = 0; }, 1600);
 }
+// The tavern keeper pops in with a short line on the big moments.
+const KEEPER_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 31 Q20 14 33 2 Q40 16 52 31 Z" fill="#c8312b"/><path d="M33 2 Q37 9 44 12" stroke="#e8524a" stroke-width="3" fill="none"/>
+<rect x="10" y="28" width="44" height="6" rx="3" fill="#9a221d"/><circle cx="32" cy="38" r="13" fill="#f3c7a0"/>
+<path d="M17 38 Q19 58 32 62 Q45 58 47 38 Q41 47 32 45 Q23 47 17 38 Z" fill="#fbf6ee"/><path d="M23 43 Q32 37 41 43 Q32 47 23 43 Z" fill="#fff"/>
+<circle cx="27" cy="35" r="1.8" fill="#2a1408"/><circle cx="37" cy="35" r="1.8" fill="#2a1408"/><path d="M23 31 Q27 29 30 31 M34 31 Q37 29 41 31" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<circle cx="32" cy="40" r="4" fill="#e8907a"/></svg>`;
+$("keeperPic").innerHTML = KEEPER_SVG;
+const KEEP = {
+  start: ["Fists up! Mind my tables!", "No biting. Everything else goes!", "Winner drinks free tonight!"],
+  stealYou: ["Cheeky! First coin nicked!", "Ha! Straight out of their pocket!"],
+  steal: ["First coin pinched! Watch those pockets!", "Ooh, robbed already!"],
+  jackpot: ["A mug of gold! Fresh from the tap!", "Jackpot mug, middle of the floor!"],
+  rush: ["Gold rush! Grab it all!", "Raining coins! Fetch a bucket!"],
+  haymaker: ["WHAT a haymaker!", "Ouch! Felt that from the bar!", "Somebody catch those teeth!"],
+  last5: ["Five seconds! Last orders!", "Last call! Make it count!"],
+  win: ["Drinks are on you, champ!", "Your name goes on the wall!"],
+  lose: ["Tough night. Rematch is on the house.", "Sweep up and go again!"],
+  draw: ["A draw! You both pay."],
+  watch: ["Good show, you two!", "Now somebody fix my tables."],
+};
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+let keeperTimer = 0, keeperPrio = 0, keeperFlags = {};
+function keeper(kind, prio = 1) {
+  if (mode === "menu") return;
+  const k = $("keeper");
+  if (k.classList.contains("show") && prio < keeperPrio) return;
+  keeperPrio = prio;
+  $("keeperLine").textContent = pick(KEEP[kind]);
+  k.classList.add("show"); sfx.play("bell");
+  clearTimeout(keeperTimer); keeperTimer = setTimeout(() => { k.classList.remove("show"); keeperPrio = 0; }, 2400);
+}
+function keeperHide() { clearTimeout(keeperTimer); $("keeper").classList.remove("show"); keeperPrio = 0; }
 function hurt() { const v = $("vignette"); v.style.opacity = 1; setTimeout(() => { v.style.opacity = 0; }, 220); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} }
 
 // ---------- camera ----------
@@ -577,6 +823,7 @@ function hud() {
   $("clock").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   $("clock").classList.toggle("rush", game.rush && running);
   $("clock").classList.toggle("low", secs <= 5 && running);
+  if (running && secs <= 5 && !keeperFlags.last5) { keeperFlags.last5 = true; keeper("last5", 3); }
   $("dodgeBtn").classList.toggle("cool", game.f[0].dodgeCd > 0);
   if (mode === "play") {
     const sb = $("specialBtn"), f = game.f[0];
@@ -597,11 +844,11 @@ function specialPays(s) {
 }
 
 function addCoin(c, drop) {
-  const m = new THREE.Mesh(coinGeo, coinMat);
-  m.rotation.order = "YXZ"; m.rotation.x = Math.PI / 2 - .35; m.rotation.y = Math.random() * 6; m.castShadow = true;
+  let m;
+  if (c.value) { m = makeMug(); m.rotation.y = Math.random() * 6; m.scale.setScalar(1.9); }
+  else { m = new THREE.Mesh(coinGeo, coinMat); m.rotation.order = "YXZ"; m.rotation.x = Math.PI / 2 - .35; m.rotation.y = Math.random() * 6; m.castShadow = true; }
   const glow = new THREE.Sprite(coinGlow); glow.scale.set(1.5, 1.5, 1); m.add(glow);
   m.position.set(bx(c.x), drop ? 6 : .6, bz(c.y));
-  if (c.value) m.scale.setScalar(2.2);
   m.userData.phase = Math.random() * 6; m.userData.drop = drop ? clock : 0;
   world.root.add(m); world.coins.set(c.id, m);
 }
@@ -632,7 +879,7 @@ function newMatch(m, classA) {
   for (const s of [0, 1]) world.fighters[s].g.position.set(bx(game.f[s].x), 0, bz(game.f[s].y));
   for (const c of game.coins) addCoin(c, false);
   cam.dist = fitDist(world.fighters[0], world.fighters[1]) * 1.5; cam.focus.set(0, 0, 0);
-  acc = 0; paused = false; heldDir = null;
+  acc = 0; paused = false; heldDir = null; keeperFlags = {}; keeperHide();
   Object.assign(stats, { hits: 0, specials: 0, coins: 0 });
 }
 function start(m) {
@@ -649,7 +896,7 @@ function start(m) {
   hud();
   running = false;
   const steps = m === "play" ? ["3", "2", "1", "FIGHT!"] : [ARENAS[game.arena].name.toUpperCase()];
-  steps.forEach((txt, i) => setTimeout(() => { if (game && mode === m) { banner(txt, i === steps.length - 1 ? "#ffc53d" : "#ffffff"); if (m === "play") sfx.play(i === steps.length - 1 ? "go" : "beep"); } }, i * 650));
+  steps.forEach((txt, i) => setTimeout(() => { if (game && mode === m) { banner(txt, i === steps.length - 1 ? "#ffc53d" : "#ffffff"); if (m === "play") sfx.play(i === steps.length - 1 ? "go" : "beep"); if (i === steps.length - 1) keeper("start"); } }, i * 650));
   setTimeout(() => { if (mode === m) running = true; }, steps.length * 650 - 250);
 }
 
@@ -690,7 +937,7 @@ function effect(e) {
   switch (e.type) {
     case "swing":
       lunge(F[s], F[o], e.hit ? .55 : .3); sfx.play(e.hit ? "hit" : "swish");
-      if (e.hit) tween(1, () => { burst(at(F[o]), 0xffffff, 10, 4, .3); shake = Math.max(shake, .22); }, 90);
+      if (e.hit) tween(1, () => { burst(at(F[o]), 0xffffff, 10, 4, .3); shake = Math.max(shake, .22); bumpTables(game.f[o].x, game.f[o].y, 1.6, .1); }, 90);
       break;
     case "parry":
       popText("COUNTER!", F[s], "#4fc3ff"); sfx.play("clang"); burst(at(F[s]), 0x4fc3ff, 18, 5); say(`${who(s)} counters!`);
@@ -712,13 +959,14 @@ function effect(e) {
     }
     case "haymaker":
       lunge(F[s], F[o], e.hit ? 1 : .6);
-      if (e.hit) sfx.play("boom");
-      if (e.hit) tween(1, () => { shockwave(F[o].g.position, 0xffc53d); burst(at(F[o]), 0xffa13d, 26, 7); shake = .8; cam.punch = 1; }, 90);
+      if (e.hit) { sfx.play("boom"); if (mode !== "menu") sfx.play("cheer"); keeper("haymaker", 2); }
+      if (e.hit) tween(1, () => { shockwave(F[o].g.position, 0xffc53d); burst(at(F[o]), 0xffa13d, 26, 7); shake = .8; cam.punch = 1; bumpTables(game.f[o].x, game.f[o].y, 3.2, .22); }, 90);
       break;
     case "steal":
       popText(`+${e.n}`, F[s], "#ffc53d", 150); popText(`-${e.n}`, F[o], "#ff6b6b", 80);
       for (let i = 0; i < e.n; i++) flyCoin(F[o], F[s], 80 + i * 90);
       say(stealLine(e)); if (mode !== "menu") sfx.play("steal");
+      if (!keeperFlags.steal) { keeperFlags.steal = true; keeper(mode === "play" && s === 0 ? "stealYou" : "steal"); }
       if (mode === "play") { if (o === 0) hurt(); else stats.hits += e.n; }
       break;
     case "shieldBreak":
@@ -764,10 +1012,11 @@ function effect(e) {
       burst(new THREE.Vector3(F[s].g.position.x, .5, F[s].g.position.z), 0xb6ff8a, 12, 3, .5, .6); sfx.play("whoosh");
       break;
     case "jackpot":
-      addCoin(e.item, true); banner("JACKPOT!", "#ffc53d"); say("A 3-coin jackpot just dropped in the middle!"); sfx.play("jackpot");
+      addCoin(e.item, true); banner("JACKPOT!", "#ffc53d"); say("A 3-coin jackpot just dropped in the middle!"); sfx.play("jackpot"); keeper("jackpot");
+      tween(1, () => bumpTables(R.Size / 2, R.Size / 2, 4, .12), 450);
       break;
     case "rush":
-      banner("GOLD RUSH!", "#ffc53d"); say("Gold rush! Coins are raining down."); sfx.play("jackpot");
+      banner("GOLD RUSH!", "#ffc53d"); say("Gold rush! Coins are raining down."); sfx.play("jackpot"); keeper("rush", 2);
       break;
     case "coinSpawn":
       for (const c of e.items) addCoin(c, true);
@@ -829,6 +1078,10 @@ function finish() {
   const roomNote = room ? `<div class="stats">${room.note}</div>` : "";
   let extra = mode === "play" ? `<div class="stats">${pl(stats.coins, "coin")} picked up, ${stats.hits} stolen, ${pl(stats.specials, "special")}</div>` : "";
   if (mode === "play") extra += chainCheck();
+  keeperHide();
+  const last = pick(KEEP[w === -1 ? "draw" : mode !== "play" ? "watch" : w === 0 ? "win" : "lose"]);
+  extra += `<div class="say-keeper"><div class="pic">${KEEPER_SVG}</div><div><b>OLD GNORBERT</b><span>${last}</span></div></div>`;
+  if (mode === "play" && w === 0) sfx.play("cheer");
   $("result").style.setProperty("--c", color);
   $("result").innerHTML = `<img src="img/${CLASS[cls].key}.webp" alt=""><h1>${title}</h1>
     <div class="score">${game.f[0].gold} : ${game.f[1].gold}</div>${extra}${roomNote}
@@ -871,7 +1124,18 @@ const sfx = (() => {
     special: () => { tone(220, .35, "sawtooth", .08, 880); },
     boom: () => { noise(.35, .35, 60); tone(90, .4, "sine", .4, 40); },
     beep: () => tone(660, .12, "square", .08),
-    go: () => tone(990, .3, "square", .1),
+    go: () => { tone(990, .3, "square", .1); tone(1568, .6, "sine", .06, 0, .05); },
+    bell: () => { tone(1760, .35, "sine", .035); tone(2640, .25, "sine", .02, 0, .01); },
+    knock: () => { tone(150, .09, "triangle", .22, 90); tone(320, .05, "square", .03); },
+    thud: () => tone(90, .12, "sine", .2, 50),
+    cheer: () => {
+      const dur = 1.1, b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+      f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = .8; src.buffer = b;
+      g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.12, t + .18); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+    },
   };
   return {
     unlock() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ctx && ctx.state === "suspended") ctx.resume(); },
@@ -935,7 +1199,7 @@ function pointers() {
 // ---------- menu ----------
 function showMenu() {
   room = null; hideBubbles(); $("roomInfo").hidden = true;
-  renderMenu();
+  renderMenu(); keeperHide();
   $("menu").hidden = false; $("end").hidden = true; $("hud").hidden = true;
   $("playPad").hidden = true; $("watchPad").hidden = true;
   newMatch("menu", Math.floor(Math.random() * 5));
@@ -1048,6 +1312,13 @@ function frame(now) {
       else tmpB.set(bx(other.x), 0, bz(other.y)).project(camera);
       if (Math.abs(tmpB.x - tmpA.x) > .002) f.face = tmpB.x > tmpA.x ? 1 : -1;
       f.hop = dashing ? .7 : moving ? Math.abs(Math.sin(now * .017 + f.side)) * .2 * Math.min(1, spd) : 0;
+      if (moving) {
+        const mx = dashing ? st.dashX : st.moveX, my = dashing ? st.dashY : st.moveY;
+        for (const t of world.tables) {
+          const dx = t.x - st.x, dy = t.y - st.y;
+          if (Math.abs(dx) < 1.2 && Math.abs(dy) < 1.2 && dx * mx + dy * my > .35 && t.amp < .03) bumpTables(t.x - dx * .01, t.y - dy * .01, .05, dashing ? .2 : .12);
+        }
+      }
       if (dashing && Math.random() < .7) burst(new THREE.Vector3(x, .6 + f.hop, z), 0xffa13d, 1, .5, .5, .2);
       const breathe = Math.sin(now * .005 + f.side * 2) * .03;
       f.squash = Math.max(0, f.squash - dt * 2.5);
@@ -1061,6 +1332,22 @@ function frame(now) {
       f.bubble.material.color.setHex(st.feintT > 0 ? 0xc77dff : 0x4fc3ff);
       f.bubble.material.opacity = guard ? .32 : st.shield ? .1 + Math.sin(now * .006) * .04 : 0;
       f.pivot.visible = !(st.invT > 0 && Math.floor(now / 60) % 2 === 0);
+    }
+    for (const t of world.tables) {
+      if (t.amp < .002) { if (t.amp) { t.amp = 0; t.m.rotation.x = t.m.rotation.z = 0; } continue; }
+      t.ph += dt * 24; t.amp *= Math.pow(.03, dt);
+      const a = t.amp * Math.sin(t.ph);
+      t.m.rotation.x = -t.dy * a; t.m.rotation.z = -t.dx * a;
+    }
+    for (const f of world.flames) {
+      const k = 1 + Math.sin(now * .011 + f.ph) * .05 + Math.sin(now * .029 + f.ph * 3) * .04;
+      f.s.scale.set(f.base * k, f.base * (f.fire ? k * k * .9 : k), 1);
+    }
+    if (world.arena !== 1) { const k = .9 + Math.sin(now * .013) * .05 + Math.sin(now * .031) * .05; world.rims[0].intensity = 2.2 * k; world.rims[1].intensity = 2.2 * (1.9 - k); }
+    for (const p of world.smoke) {
+      p.age = (p.age + dt * .22) % 1;
+      p.s.position.set(p.x + p.age * 2, 6 + p.age * 6, p.z - p.age);
+      p.s.scale.setScalar(1.2 + p.age * 3); p.s.material.opacity = .32 * (1 - p.age) * Math.min(1, p.age * 6);
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i], u = p.userData;
