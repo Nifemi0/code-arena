@@ -175,6 +175,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
     <div class="chips" id="levels"></div>
     <div class="label">Arena</div>
     <div class="chips" id="arenas"></div>
+    <details id="moves"></details>
     <div class="go">
       <button class="big primary" id="playBtn">FIGHT</button>
       <button class="big secondary" id="watchBtn">Watch bots</button>
@@ -190,6 +191,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="rules.js"></script>
 <script src="match.js"></script>
+<script src="moves.js"></script>
 <script>
 "use strict";
 const R = window.Rules;
@@ -573,6 +575,7 @@ function hud() {
 }
 function specialPays(s) {
   const me = game.f[s], o = game.f[1 - s], d = dist(me, o);
+  if (game.g.Move[s]) return true;
   switch (me.cls) {
     case 0: return d <= R.Long / R.U && o.gold > 0 && game.clear();
     case 1: case 3: return d <= R.Melee / R.U && o.gold > 0;
@@ -608,6 +611,8 @@ function newMatch(m, classA) {
   else opp = { kind: "bot", level: m === "play" ? level : 2 };
   const a = m === "play" ? { kind: "player" } : { kind: "bot", level: 1 + Math.floor(Math.random() * 2) };
   game = new Match(seed, classA, a, opp);
+  game.move = m === "play" ? Moves.equipped() : ""; // a custom move: practice only
+  if (game.move) game.g.equip(0, R.mustRecipe(game.move));
   buildWorld(game);
   world.fighters = [makeFighter(game.f[0].cls, 0), makeFighter(game.f[1].cls, 1)];
   for (const s of [0, 1]) world.fighters[s].g.position.set(bx(game.f[s].x), 0, bz(game.f[s].y));
@@ -623,7 +628,7 @@ function start(m) {
   $("nmB").textContent = game.opp.kind === "ghost" ? "YOUR GHOST" : m === "play" ? LEVELS[game.opp.level][0].toUpperCase() + " BOT" : CLASS[game.f[1].cls].name.toUpperCase();
   $("arenaName").textContent = ARENAS[game.arena].name;
   $("goldA").textContent = 0; $("goldB").textContent = 0;
-  $("specialLbl").textContent = CLASS[game.f[0].cls].special.toUpperCase();
+  $("specialLbl").textContent = (game.move ? R.mustRecipe(game.move).Name : CLASS[game.f[0].cls].special).toUpperCase();
   $("menu").hidden = true; $("end").hidden = true; $("hud").hidden = false;
   $("playPad").hidden = m !== "play"; $("watchPad").hidden = m !== "watch";
   hud();
@@ -678,8 +683,9 @@ function effect(e) {
     case "block":
       break;
     case "special":
-      if (mode !== "menu") { banner(CLASS[e.cls].special.toUpperCase(), CLASS[e.cls].color); sfx.play("special"); }
+      if (mode !== "menu") { banner((e.move || CLASS[e.cls].special).toUpperCase(), CLASS[e.cls].color); sfx.play("special"); }
       if (mine) stats.specials++;
+      if (e.move) break; // a recipe shows its effects through their own events
       if (e.cls === 2) burst(new THREE.Vector3(F[s].g.position.x, .4, F[s].g.position.z), 0xbbbbbb, 14, 2, .7, 1);
       if (e.cls === 3) { lunge(F[s], F[o], .5); burst(at(F[s]), 0xc77dff, 22, 5, .3, 3); }
       if (e.cls === 4) { burst(at(F[s]), 0x8b9bff, 18, 2, .4, 3); shockwave(F[s].g.position, 0x8b9bff); }
@@ -781,16 +787,16 @@ function chainCheck() {
   const g = game, mine = g.f[0].gold, theirs = g.f[1].gold;
   if (g.opp.kind !== "bot") return `<div class="chain">Ghost duel: ${g.rec.length} inputs recorded.</div>`;
   const t0 = performance.now();
-  const [a, b] = R.versus(g.seed, g.f[0].cls, g.opp.level, g.rec);
+  const [a, b] = g.move ? R.versusMove(g.seed, g.f[0].cls, g.opp.level, g.rec, g.move) : R.versus(g.seed, g.f[0].cls, g.opp.level, g.rec);
   const ms = Math.round(performance.now() - t0);
   const ok = a === mine && b === theirs;
   let note = "";
-  if (g.opp.level === 2 && ok && mine > 0 && (!myGhost || mine > myGhost.gold)) {
+  if (g.opp.level === 2 && !g.move && ok && mine > 0 && (!myGhost || mine > myGhost.gold)) {
     myGhost = { seed: g.seed, cls: g.f[0].cls, gold: mine, inputs: g.rec };
     try { localStorage.setItem("ca-ghost", JSON.stringify(myGhost)); } catch (e) {}
     note = " New best: fight it as \u201cYour ghost\u201d.";
   }
-  const ranked = g.opp.level === 2 ? "Ranked run. " : "Practice run. ";
+  const ranked = g.move ? `Practice run with ${R.mustRecipe(g.move).Name}. ` : g.opp.level === 2 ? "Ranked run. " : "Practice run. ";
   return `<div class="chain ${ok ? "ok" : "bad"}">${ranked}${ok ? "\u2713" : "\u2717"} Replayed with the chain's rules: ${a} : ${b} (${ms} ms).${note}</div>`;
 }
 

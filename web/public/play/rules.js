@@ -68,6 +68,7 @@
           if (x + dx >= 0 && y + dy >= 0 && x + dx < Size && y + dy < Size) this.nearWall[(y + dy) * Size + x + dx] = 1;
       }
       this.F = [fighter(classA, 1200, 1200, 1), fighter(classB, SizeU - 1200, SizeU - 1200, -1)];
+      this.Move = [null, null]; // a recipe used in place of the class special, or null
       this.Coin[jackCell] = 1; this.NCoins = 1;
       for (let i = 0; i < 200 && this.NCoins < StartCoins; i++) {
         const c = this.randCell(), x = c % Size, y = q(c, Size);
@@ -266,6 +267,8 @@
         this.emit({ type: "block", s });
       } else if (action === Special) {
         if (t < me.CD) return;
+        const r = this.Move[s];
+        if (r) { me.CD = t + r.CD; this.recipe(s, r, mx, my, dd, oBlocks, oSafe); return; }
         me.CD = t + SpecialCD[me.Class];
         this.special(s, mx, my, dd, oBlocks, oSafe);
       }
@@ -313,6 +316,56 @@
           }
           this.emit({ type: "magnet", s, n });
           break;
+        }
+      }
+    }
+
+    equip(s, r) { this.Move[s] = r || null; }
+    hits(me, o, r, dd, oSafe) { const d = reach[r]; return !oSafe && dd <= d * d && (r === 1 || this.clear(me, o)); }
+
+    // recipe runs side s's move recipe (see the move recipes section below).
+    recipe(s, rec, mx, my, dd, oBlocks, oSafe) {
+      const t = this.T, me = this.F[s], o = this.F[1 - s];
+      this.emit({ type: "special", s, cls: me.Class, move: rec.Name });
+      for (const e of rec.Fx) {
+        switch (e.Kind) {
+          case "D": {
+            let dx = me.X - o.X, dy = me.Y - o.Y;
+            if (e.B === DashSteer) { if (mx !== 0 || my !== 0) { dx = mx; dy = my; } }
+            else if (e.B === DashRival) { dx = -dx; dy = -dy; }
+            else if (e.B === DashCoin) {
+              const c = this.nearestCoin(me, Size);
+              if (c >= 0) { dx = (c % Size) * U + U / 2 - me.X; dy = q(c, Size) * U + U / 2 - me.Y; }
+            }
+            dash(me, dx, dy, e.A * 500, q(e.A + 2, 3), t);
+            this.emit({ type: "dodge", s });
+            break;
+          }
+          case "S": {
+            const hit = this.hits(me, o, e.B, dd, oSafe);
+            if (e.B > 1) this.emit({ type: "beam", s, hit, x: o.X, y: o.Y });
+            if (hit) this.steal(s, oBlocks ? e.A - 1 : e.A);
+            break;
+          }
+          case "P": {
+            let n = 0;
+            for (let k = 0; k < e.A; k++) {
+              const c = this.nearestCoin(me, e.B);
+              if (c < 0) break;
+              const v = this.Coin[c]; this.Coin[c] = 0; this.NCoins--; this.collect(s, v, c, true); n++;
+            }
+            this.emit({ type: "magnet", s, n });
+            break;
+          }
+          case "H": me.Shield = true; break;
+          case "T": if (!oBlocks && this.hits(me, o, e.B, dd, oSafe)) o.StunT = imax(o.StunT, t + e.A); break;
+          case "I": me.InvT = imax(me.InvT, t + e.A); break;
+          case "K": {
+            const hit = this.hits(me, o, e.B, dd, oSafe);
+            if (hit) knock(o, me, e.A);
+            this.emit({ type: "haymaker", s, hit });
+            break;
+          }
         }
       }
     }
@@ -482,8 +535,83 @@
     return best;
   }
 
+  // ---------- move recipes (brawl/recipe.gno) ----------
+  // A special move written as data: "name/cooldown/effects", e.g.
+  // "Blink Thief/60/D82S11". See recipe.gno for the format and the budget.
+  const MinCD = 20, MaxCD = 200, MaxEffects = 3, MaxName = 16;
+  const DashSteer = 0, DashRival = 1, DashCoin = 2, DashAway = 3;
+  const reach = [0, Melee, 2400, 3300, 4200, Long];
+  // per effect letter: [aLo, aHi, bLo, bHi]
+  const fxLimits = { D: [1, 8, 0, 3], S: [1, 3, 1, 5], P: [1, 3, 1, 5], H: [0, 0, 0, 0], T: [1, 9, 1, 5], I: [1, 9, 0, 0], K: [1, 9, 1, 5] };
+  function fxCost(e) {
+    const a = e.A, b = e.B;
+    switch (e.Kind) {
+      case "D": return q(a * (a + 1), 2);
+      case "S": return q(a * (a + 1), 2) * (28 + 4 * b);
+      case "P": return a * (4 * b + 4);
+      case "H": return 80;
+      case "T": return a * (2 * b + 4);
+      case "I": return 5 * a;
+      case "K": return q(a * (b + 1) + 2, 3);
+    }
+    return 0;
+  }
+  function recipeCost(r) {
+    let c = 0, top = 0;
+    for (const e of r.Fx) { const v = fxCost(e); c += v; if (v > top) top = v; }
+    c += q(c - top, 2);
+    return c < MinCD ? MinCD : c;
+  }
+  const nameOk = (c) => /^[A-Za-z0-9 '-]$/.test(c);
+  // parseRecipe returns { r } or { err }: the same recipes the chain accepts.
+  function parseRecipe(s) {
+    const fail = (err) => ({ err });
+    const parts = s.split("/");
+    if (parts.length !== 3) return fail("recipe: name/cooldown/effects");
+    const [name, cds, fx] = parts;
+    if (name.length === 0 || name.length > MaxName || name[0] === " " || name[name.length - 1] === " ")
+      return fail("recipe: name is 1 to 16 characters, no space at either end");
+    for (const c of name) if (!nameOk(c)) return fail("recipe: name uses letters, digits, spaces, - and ' only");
+    if (!/^[1-9][0-9]{0,2}$/.test(cds)) return fail("recipe: bad cooldown");
+    const cd = +cds;
+    if (cd < MinCD || cd > MaxCD) return fail(`recipe: cooldown is ${MinCD} to ${MaxCD} ticks`);
+    if (fx.length === 0 || fx.length % 3 !== 0 || fx.length > 3 * MaxEffects) return fail("recipe: 1 to 3 effects of 3 characters");
+    const r = { Name: name, CD: cd, Fx: [] };
+    for (let i = 0; i < fx.length; i += 3) {
+      const k = fx[i], x = fx.charCodeAt(i + 1) - 48, y = fx.charCodeAt(i + 2) - 48, lim = fxLimits[k];
+      if (!Object.prototype.hasOwnProperty.call(fxLimits, k)) return fail("recipe: unknown effect " + k);
+      if (x < lim[0] || x > lim[1] || y < lim[2] || y > lim[3]) return fail("recipe: effect " + fx.slice(i, i + 3) + " out of range");
+      if (r.Fx.some((e) => e.Kind === k)) return fail("recipe: effect " + k + " twice");
+      r.Fx.push({ Kind: k, A: x, B: y });
+    }
+    const c = recipeCost(r);
+    if (cd < c) return fail("recipe: these effects need a cooldown of at least " + c);
+    return { r };
+  }
+  function mustRecipe(s) {
+    if (!s) return null;
+    const { r, err } = parseRecipe(s);
+    if (err) throw new Error(err);
+    return r;
+  }
+  const recipeString = (r) => r.Name + "/" + r.CD + "/" + r.Fx.map((e) => e.Kind + e.A + e.B).join("");
+  // versusMove is brawl.VersusMove: a run with a recipe for side A against a house bot.
+  function versusMove(seed, classA, level, inA, moveA) {
+    const g = new Game(seed, classA, BotClass[level][(seed >>> 0) % 3]), b = new Bot(level, seed);
+    g.equip(0, mustRecipe(moveA));
+    for (let t = 0; t < Ticks; t++) {
+      let m0 = Still, a0 = None;
+      if (t < inA.length) [m0, a0] = decode(inA[t]);
+      const [m1, a1] = b.act(g, 1);
+      g.step(m0, a0, m1, a1);
+    }
+    return [g.F[0].Gold, g.F[1].Gold];
+  }
+
   root.Rules = { Game, Bot, versus, botLevels, BotClass, Easy, Normal, Hard, duel, encode, decode, dirOf, isqrt, arenaNames, layouts, dirX, dirY,
     U, Size, SizeU, Cells, Mid, TPS, Ticks, RushTicks, Rad, Melee, Long, Magnet, SpecialCD,
     Empty, Wall, Pad, Trap, Shield, Double, Recharge, Still,
-    None, Attack, Block, Special, Dodge, Hunter, Brawler, Coward, Trickster, Reader };
+    None, Attack, Block, Special, Dodge, Hunter, Brawler, Coward, Trickster, Reader,
+    parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
+    MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -12,3 +12,12 @@ played in the browser gives the same score when the chain replays it.
   and Hard house bots and prints win rates:
 
       node sim/browser/levels.js web/public/play/rules.js sim/browser/players.js
+
+- `parity.js` also prints `RECIPES`, `MOVES` and `MOVEBOT` for move recipes:
+  the same recipes accepted and costed, and matches with recipes played the same.
+- `recipes.js` checks the move-recipe budget: scripted players fight the Hard
+  bot with each built-in special and with random recipes at their cheapest
+  cooldown, and it counts recipes that clearly beat the best built-in (see
+  `docs/MOVES.md`):
+
+      node sim/browser/recipes.js web/public/play/rules.js 500

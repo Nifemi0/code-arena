@@ -96,7 +96,8 @@
         const F = this.g.F[s], p = this.prev[s], v = this.f[s], m = this.lastMove[s];
         v.x = (p.X + (F.X - p.X) * alpha) / R.U; v.y = (p.Y + (F.Y - p.Y) * alpha) / R.U;
         v.gold = F.Gold; v.cls = F.Class; v.shield = F.Shield; v.double = F.Double;
-        v.cdMax = R.SpecialCD[F.Class] / R.TPS; v.cd = secs(F.CD);
+        const mv = this.g.Move[s];
+        v.cdMax = (mv ? mv.CD : R.SpecialCD[F.Class]) / R.TPS; v.cd = secs(F.CD);
         v.dodgeCd = secs(F.DodgeCD); v.stunT = secs(F.StunT); v.blockT = secs(F.BlockT); v.feintT = secs(F.FeintT);
         v.invT = secs(F.InvT); v.dashT = secs(F.DashT);
         v.dashX = F.DashX / R.U * R.TPS; v.dashY = F.DashY / R.U * R.TPS;

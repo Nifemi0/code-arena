@@ -155,6 +155,7 @@ type Game struct {
 	Arena     int
 	T         int // ticks played
 	F         [2]Fighter
+	Move      [2]*Recipe  // a recipe used in place of the class special, or nil
 	Floor     [Cells]byte // Empty, Wall, Pad, Trap
 	Coin      [Cells]byte // gold on each square: 0, 1, or 3 for the jackpot
 	Power     [Cells]byte // power-up on each square: 0, or kind+1
@@ -631,6 +632,11 @@ func (g *Game) act(s, dir, action int) {
 		me.BlockT = t + BlockT
 	case Special:
 		if t < me.CD {
+			return
+		}
+		if r := g.Move[s]; r != nil {
+			me.CD = t + r.CD
+			g.recipe(s, r, mx, my, dd, oBlocks, oSafe)
 			return
 		}
 		me.CD = t + SpecialCD[me.Class]

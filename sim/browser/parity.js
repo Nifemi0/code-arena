@@ -43,3 +43,48 @@ function bfp(seed, ca, level, inA) {
 let bo = "";
 for (let i = 0; i < 18; i++) bo += bfp(i * 5 + 1, i % 5, i % 3, gen(100 + i)) + " ";
 console.log("BOTPARITY " + bo);
+// move recipes: same list and matches as TestParityMoves in parity_test.gno
+const recipeChecks = [
+  "Blink Thief/84/D82S11", "Haymaker/150/S21K91T41", "Sniper/54/S15K25", "Magnet/40/P24",
+  "Turtle/147/H00I90", "Bully/90/D41T53K94", "Grab Dash/33/P11D62", "Flee/36/D83",
+  "A/32/S11", "Rush-in/50/D71I30", "O'Hare/150/S22P13T21", "Z/200/P35", "Pick/20/P11",
+  "A/20/S11", "A/31/S11", "Sniper/53/S15K25", "", "x", "A/20/", "A/020/S11", "A/19/H00", "A/201/H00", " A/20/H00", "A /20/H00", "A/20/H01",
+  "A/20/S11S11", "A/20/Q11", "A/20/S1", "A/99/S11H00I90K11", "A|B/20/H00", "A/30/S12H00",
+  "Thief Lord/200/S35", "ABCDEFGHIJKLMNOPQ/20/H00", "A/20/D80", "A/20/D90", "A/20/S01", "A/20/S16",
+  "A/20/I91", "A/20/T05", "A/20/K95", "A/2x/H00", "A/20/H00/", "A/20/h00",
+];
+let rl = "";
+const rs = [];
+for (const s of recipeChecks) {
+  const { r } = R.parseRecipe(s);
+  if (!r) { rl += "x "; continue; }
+  rs.push(r);
+  rl += R.recipeString(r) + "=" + R.recipeCost(r) + " ";
+}
+console.log("RECIPES " + rl);
+function mfp(seed, ca, cb, inA, inB, mirror, ra, rb) {
+  const g = new R.Game(seed, ca, cb);
+  g.equip(0, ra); g.equip(1, rb);
+  let h = 0;
+  for (let t = 0; t < R.Ticks; t++) {
+    let [m0, a0] = t < inA.length ? R.decode(inA[t]) : [R.Still, 0];
+    let [m1, a1] = t < inB.length ? R.decode(inB[t]) : [R.Still, 0];
+    if (mirror && m1 !== R.Still) m1 = (m1 + 8) % 16;
+    g.step(m0, a0, m1, a1);
+    for (const f of g.F) h = (Math.imul(h, 31) + ((f.X + 7 * f.Y + 13 * f.Gold + 17 * f.StunT + 19 * f.InvT) >>> 0)) >>> 0;
+    h = (Math.imul(h, 31) + g.NCoins + 5 * g.NPower) >>> 0;
+  }
+  return g.F[0].Gold + "-" + g.F[1].Gold + ":" + h;
+}
+let mo = "";
+for (let i = 0; i < 22; i++) {
+  const ra = rs[i % rs.length], rb = i % 4 === 0 ? null : rs[(i * 3 + 1) % rs.length];
+  mo += mfp(i * 11 + 3, i % 5, (i * 2 + 3) % 5, gen(300 + 2 * i), gen(301 + 2 * i), i % 2 === 1, ra, rb) + " ";
+}
+console.log("MOVES " + mo);
+let mb = "";
+for (let i = 0; i < 11; i++) {
+  const [a, b] = R.versusMove(i * 13 + 2, i % 5, i % 3, gen(400 + i), R.recipeString(rs[i % rs.length]));
+  mb += a + "-" + b + " ";
+}
+console.log("MOVEBOT " + mb);
