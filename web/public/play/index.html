@@ -41,6 +41,12 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 @keyframes pulse { to { transform: scale(1.15); } }
 .arena-name { font-size: 11px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 3px; }
 
+.bubble { position: fixed; z-index: 6; max-width: min(260px, 62vw); padding: 8px 11px; border-radius: 14px; background: rgba(255,255,255,.95); color: #17122e;
+  font: 600 13px/1.3 var(--body); box-shadow: 0 6px 18px rgba(0,0,0,.45); transform: translate(-50%, -100%); pointer-events: none; transition: opacity .25s; }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(255,255,255,.95); }
+.bubble b { display: block; font: 400 10px var(--display); color: var(--c); letter-spacing: .04em; }
+.roominfo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); z-index: 5; text-align: center;
+  font: 700 12px var(--body); color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; pointer-events: none; max-width: calc(100% - 24px); }
 .ticker { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 84px); z-index: 5; max-width: calc(100% - 32px);
   font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); text-align: center; pointer-events: none; transition: opacity .3s; opacity: 0; }
 .banner { position: fixed; left: 0; right: 0; top: 36%; z-index: 6; text-align: center; pointer-events: none; font-family: var(--display); font-size: clamp(34px, 10vw, 84px);
@@ -143,6 +149,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
   </div>
 </div>
 <div class="ticker" id="ticker"></div>
+<div class="bubble" id="bubbleA" style="--c: var(--you)" hidden></div>
+<div class="bubble" id="bubbleB" style="--c: var(--rival)" hidden></div>
+<div class="roominfo" id="roomInfo" hidden></div>
 <div class="arrow" id="arrowRival" style="--c: var(--rival)" hidden></div>
 <div class="arrow" id="arrowGold" style="--c: var(--gold)" hidden></div>
 <div class="banner" id="banner"></div>
@@ -179,6 +188,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
       <button class="big primary" id="playBtn">FIGHT</button>
       <button class="big secondary" id="watchBtn">Watch bots</button>
     </div>
+    <div class="go">
+      <button class="big secondary" id="roomBtn" style="flex:1">Watch an AI agent fight live</button>
+    </div>
     <div class="how"><div><b>Run</b>Joystick or WASD</div><div><b>Hit / Block / Dodge</b>Buttons or J / K / Shift</div><div><b>Special</b>Gold button or Space</div></div>
   </div>
 </div>
@@ -190,6 +202,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="rules.js"></script>
 <script src="match.js"></script>
+<script src="rooms-demo.js"></script>
 <script>
 "use strict";
 const R = window.Rules;
@@ -546,6 +559,7 @@ let heldDir = null;
 const stats = { hits: 0, specials: 0, coins: 0 };
 const LEVELS = [["Easy", "Learn the ropes"], ["Normal", "A fair fight"], ["Hard", "Ranked on chain"]];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+let room = null, roomRound = -1; // an agent room being replayed
 let myGhost = null; // your best ranked run, kept on this device
 try { myGhost = JSON.parse(localStorage.getItem("ca-ghost") || "null"); } catch (e) {}
 
@@ -602,12 +616,17 @@ function addPower(p) {
 
 function newMatch(m, classA) {
   mode = m;
+  if (room) {
+    game = new Match(room.seed, room.classA, { kind: "inputs", inputs: room.a }, { kind: "inputs", cls: room.classB, inputs: room.b }, room.ticks);
+    roomRound = -1;
+  } else {
   let seed = Math.floor(Math.random() * 300000) * 3 + (arenaPick < 0 || m === "menu" ? Math.floor(Math.random() * 3) : arenaPick);
   let opp;
   if (m === "play" && level === 3 && myGhost) { opp = { kind: "ghost", cls: myGhost.cls, inputs: myGhost.inputs }; seed = myGhost.seed; }
   else opp = { kind: "bot", level: m === "play" ? level : 2 };
   const a = m === "play" ? { kind: "player" } : { kind: "bot", level: 1 + Math.floor(Math.random() * 2) };
   game = new Match(seed, classA, a, opp);
+  }
   buildWorld(game);
   world.fighters = [makeFighter(game.f[0].cls, 0), makeFighter(game.f[1].cls, 1)];
   for (const s of [0, 1]) world.fighters[s].g.position.set(bx(game.f[s].x), 0, bz(game.f[s].y));
@@ -619,8 +638,9 @@ function newMatch(m, classA) {
 function start(m) {
   newMatch(m, m === "play" ? picked : Math.floor(Math.random() * 5));
   $("faceA").src = `img/${CLASS[game.f[0].cls].key}.webp`; $("faceB").src = `img/${CLASS[game.f[1].cls].key}.webp`;
-  $("nmA").textContent = m === "play" ? "YOU" : CLASS[game.f[0].cls].name.toUpperCase();
-  $("nmB").textContent = game.opp.kind === "ghost" ? "YOUR GHOST" : m === "play" ? LEVELS[game.opp.level][0].toUpperCase() + " BOT" : CLASS[game.f[1].cls].name.toUpperCase();
+  $("nmA").textContent = room ? room.nameA.toUpperCase() : m === "play" ? "YOU" : CLASS[game.f[0].cls].name.toUpperCase();
+  $("nmB").textContent = room ? room.nameB.toUpperCase() : game.opp.kind === "ghost" ? "YOUR GHOST" : m === "play" ? LEVELS[game.opp.level][0].toUpperCase() + " BOT" : CLASS[game.f[1].cls].name.toUpperCase();
+  $("roomInfo").hidden = !room;
   $("arenaName").textContent = ARENAS[game.arena].name;
   $("goldA").textContent = 0; $("goldB").textContent = 0;
   $("specialLbl").textContent = CLASS[game.f[0].cls].special.toUpperCase();
@@ -800,15 +820,18 @@ function finish() {
   const w = game.winner();
   if (mode === "menu") { newMatch("menu", Math.floor(Math.random() * 5)); setTimeout(() => { if (mode === "menu") running = true; }, 600); return; }
   let title, color, cls;
+  hideBubbles();
   if (w === -1) { title = "DRAW"; color = "#ffc53d"; cls = game.f[0].cls; }
+  else if (room) { title = (w === 0 ? room.nameA : room.nameB).toUpperCase() + " WINS"; color = w === 0 ? "#2ee6d6" : "#ff4fa3"; cls = game.f[w].cls; }
   else if (mode === "play") { title = w === 0 ? "VICTORY" : "DEFEAT"; color = w === 0 ? "#2ee6d6" : "#ff4fa3"; cls = game.f[w].cls; }
   else { title = CLASS[game.f[w].cls].name.toUpperCase() + " WINS"; color = CLASS[game.f[w].cls].color; cls = game.f[w].cls; }
   const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const roomNote = room ? `<div class="stats">${room.note}</div>` : "";
   let extra = mode === "play" ? `<div class="stats">${pl(stats.coins, "coin")} picked up, ${stats.hits} stolen, ${pl(stats.specials, "special")}</div>` : "";
   if (mode === "play") extra += chainCheck();
   $("result").style.setProperty("--c", color);
   $("result").innerHTML = `<img src="img/${CLASS[cls].key}.webp" alt=""><h1>${title}</h1>
-    <div class="score">${game.f[0].gold} : ${game.f[1].gold}</div>${extra}
+    <div class="score">${game.f[0].gold} : ${game.f[1].gold}</div>${extra}${roomNote}
     <div class="go" style="width:min(420px,90vw);margin:0 auto"><button class="big primary" id="again">REMATCH</button><button class="big secondary" id="back">Change fighter</button></div>`;
   $("end").hidden = false; $("playPad").hidden = true; $("watchPad").hidden = true;
   $("again").onclick = () => start(mode);
@@ -856,6 +879,32 @@ const sfx = (() => {
   };
 })();
 
+// ---------- agent room: thought bubbles ----------
+const bubbleV = new THREE.Vector3();
+function hideBubbles() { $("bubbleA").hidden = true; $("bubbleB").hidden = true; }
+function bubbles() {
+  if (!room || !game || mode !== "watch") return;
+  const r = Math.min(Math.floor(game.g.T / room.roundTicks), Math.ceil(room.ticks / room.roundTicks) - 1);
+  if (r !== roomRound) {
+    roomRound = r;
+    const tA = (room.thoughtsA || [])[r], tB = (room.thoughtsB || [])[r];
+    $("bubbleA").innerHTML = tA ? `<b>${room.nameA.toUpperCase()} THINKS</b>${tA.replace(/</g, "&lt;")}` : "";
+    $("bubbleB").innerHTML = tB ? `<b>${room.nameB.toUpperCase()} THINKS</b>${tB.replace(/</g, "&lt;")}` : "";
+    $("bubbleA").dataset.until = $("bubbleB").dataset.until = performance.now() + room.roundTicks * 100 * .75 / speed;
+    $("roomInfo").textContent = `${room.title} \u00b7 round ${r + 1} of ${Math.ceil(room.ticks / room.roundTicks)}`;
+  }
+  for (const [id, s] of [["bubbleA", 0], ["bubbleB", 1]]) {
+    const el = $(id), f = world.fighters[s];
+    const show = el.innerHTML && performance.now() < +el.dataset.until && running;
+    el.hidden = !show;
+    if (!show) continue;
+    bubbleV.set(f.g.position.x, 3.3, f.g.position.z).project(camera);
+    const x = (bubbleV.x * .5 + .5) * window.innerWidth, y = (-bubbleV.y * .5 + .5) * window.innerHeight;
+    el.style.left = Math.max(130, Math.min(window.innerWidth - 130, x)) + "px";
+    el.style.top = Math.max(150, y) + "px";
+  }
+}
+
 // ---------- off-screen pointers ----------
 const arrowV = new THREE.Vector3();
 function pointer(el, x, y) {
@@ -885,6 +934,7 @@ function pointers() {
 
 // ---------- menu ----------
 function showMenu() {
+  room = null; hideBubbles(); $("roomInfo").hidden = true;
   renderMenu();
   $("menu").hidden = false; $("end").hidden = true; $("hud").hidden = true;
   $("playPad").hidden = true; $("watchPad").hidden = true;
@@ -906,8 +956,9 @@ function renderMenu() {
 $("roster").addEventListener("click", (e) => { const b = e.target.closest(".card"); if (b) { picked = +b.dataset.i; renderMenu(); } });
 $("levels").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) { level = +b.dataset.l; renderMenu(); } });
 $("arenas").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) { arenaPick = +b.dataset.a; renderMenu(); } });
-$("playBtn").onclick = () => { sfx.unlock(); start("play"); };
-$("watchBtn").onclick = () => start("watch");
+$("playBtn").onclick = () => { room = null; sfx.unlock(); start("play"); };
+$("watchBtn").onclick = () => { room = null; start("watch"); };
+$("roomBtn").onclick = () => { room = window.ROOM_DEMOS[0]; start("watch"); };
 $("pauseBtn").onclick = () => { paused = !paused; $("pauseBtn").textContent = paused ? "Play" : "Pause"; };
 $("speedBtn").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $("speedBtn").textContent = `Speed ${speed}x`; };
 $("quitBtn").onclick = showMenu;
@@ -1019,6 +1070,7 @@ function frame(now) {
     }
     updateCamera(dt, now);
     pointers();
+    bubbles();
     hudT -= dt;
     if (hudT <= 0 && !$("hud").hidden) { hudT = .1; hud(); }
   }

@@ -8,15 +8,18 @@
   const ACT = { attack: R.Attack, block: R.Block, special: R.Special, dodge: R.Dodge };
   const DT = 1 / R.TPS;
 
-  // opp: { kind: "bot", level } or { kind: "ghost", cls, inputs }
-  // a: { kind: "player" } or { kind: "bot", level }
+  // opp: { kind: "bot", level }, { kind: "ghost", cls, inputs } or { kind: "inputs", cls, inputs }
+  // a: { kind: "player" }, { kind: "bot", level } or { kind: "inputs", inputs }
+  // "inputs" replays a recorded side as it was played (an agent room); a
+  // ghost is a run recorded from A's corner, turned round to play from B's.
   class Match {
-    constructor(seed, classA, a, opp) {
+    constructor(seed, classA, a, opp, ticks) {
       const classB = opp.kind === "bot" ? R.BotClass[opp.level][seed % 3] : opp.cls;
-      this.seed = seed; this.opp = opp;
+      this.seed = seed; this.opp = opp; this.a = a;
       this.g = new R.Game(seed, classA, classB);
+      if (ticks) this.g.End = ticks;
       this.bots = [a.kind === "bot" ? new R.Bot(a.level, seed + 7) : null, opp.kind === "bot" ? new R.Bot(opp.level, seed) : null];
-      this.ghost = opp.kind === "ghost" ? opp.inputs : null;
+      this.ghost = opp.kind === "ghost" || opp.kind === "inputs" ? opp.inputs : null;
       this.rec = "";
       this.pending = [R.None, R.None];
       this.lastMove = [R.Still, R.Still];
@@ -50,11 +53,12 @@
       const g = this.g, t = g.T;
       let m0, a0, m1, a1;
       if (this.bots[0]) [m0, a0] = this.bots[0].act(g, 0);
+      else if (this.a.kind === "inputs") [m0, a0] = t < this.a.inputs.length ? R.decode(this.a.inputs[t]) : [R.Still, R.None];
       else { m0 = dir == null ? R.Still : dir; a0 = this.pending[0]; this.rec += R.encode(m0, a0); }
       if (this.bots[1]) [m1, a1] = this.bots[1].act(g, 1);
       else if (this.ghost) {
         [m1, a1] = t < this.ghost.length ? R.decode(this.ghost[t]) : [R.Still, R.None];
-        if (m1 !== R.Still) m1 = (m1 + 8) % 16;
+        if (m1 !== R.Still && this.opp.kind === "ghost") m1 = (m1 + 8) % 16;
       } else { m1 = R.Still; a1 = this.pending[1]; }
       this.pending = [R.None, R.None];
       this.lastMove = [m0, m1];

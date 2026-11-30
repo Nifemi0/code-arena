@@ -6,6 +6,8 @@
 //   node agents/gym/gym.js new [--class 4] [--bot 2] [--seconds 180] [--round 100] [--seed 12345]
 //   node agents/gym/gym.js state
 //   node agents/gym/gym.js play "run SE 20; attack; run E 40" [--thought "going for gold"]
+//   node agents/gym/gym.js play --raw "<input characters>"   (e.g. from planner.js)
+//   node agents/gym/gym.js export [--name Claude]
 //   node agents/gym/gym.js compile "run N 10; special"
 //
 // --class: your class (0 hunter, 1 brawler, 2 coward, 3 trickster, 4 reader)
@@ -138,13 +140,21 @@ function main() {
     const m = load();
     const before = replay(m).g;
     if (before.over) throw new Error("the match is over: start a new one");
-    const plan = compile(rest.join(" "), m.round);
+    const plan = f.raw !== undefined ? f.raw : compile(rest.join(" "), m.round);
+    if (!R.decode || [...plan].some((c) => R.decode(c)[0] === undefined) || plan.length > m.round) throw new Error("--raw: input characters, at most one round");
     const padded = plan + R.encode(R.Still, R.None).repeat(m.round - plan.length);
     const { g } = replay(m, padded);
     m.inputs += padded.slice(0, Math.min(m.round, g.End - before.T));
     m.thoughts.push(f.thought || "");
     save(m);
     console.log(JSON.stringify({ happened: summary(g.events), state: state(m, g) }));
+  } else if (cmd === "export") {
+    // the whole match as a replay record the 3D page can play back
+    const m = load();
+    const { g, inB } = replay(m);
+    console.log(JSON.stringify({ seed: m.seed, ticks: g.End, roundTicks: m.round, classA: m.cls, classB: g.F[1].Class,
+      nameA: f.name || "You", nameB: ["Easy", "Normal", "Hard"][m.bot] + " bot", a: m.inputs, b: inB,
+      thoughtsA: m.thoughts, gold: [g.F[0].Gold, g.F[1].Gold] }));
   } else if (cmd === "compile") {
     console.log(compile(rest.join(" "), 300));
   } else {
