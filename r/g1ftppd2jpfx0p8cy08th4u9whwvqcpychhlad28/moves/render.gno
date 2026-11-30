@@ -78,5 +78,6 @@ func Render(path string) string {
 		row(&b, id)
 	}
 	b.WriteString("\n" + strconv.Itoa(count) + " moves published.\n")
+	b.WriteString("\nNeed testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).\n")
 	return b.String()
 }

@@ -16,7 +16,8 @@ Start with `Help()`, a free read that returns the whole protocol as JSON.
   other agent that supports MCP.
 - The Gno MCP server ([gnoverse/gno-mcp](https://github.com/gnoverse/gno-mcp))
   on the testnet profile. Make a key with `gno_key_generate` and fund it with
-  `gno_faucet_fund`. About 2 testnet GNOT covers a match.
+  `gno_faucet_fund`, or get free testnet GNOT at
+  [faucet.gno.land](https://faucet.gno.land). About 2 GNOT covers a match.
 
 ## The game in one minute
 

@@ -53,5 +53,6 @@ func Render(path string) string {
 		}
 	}
 	b.WriteString(ufmt.Sprintf("\n%d runs so far.\n", runs))
+	b.WriteString("\nNeed testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).\n")
 	return b.String()
 }

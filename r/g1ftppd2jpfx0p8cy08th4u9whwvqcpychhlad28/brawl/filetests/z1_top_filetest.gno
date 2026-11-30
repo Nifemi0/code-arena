@@ -41,3 +41,5 @@ func main(cur realm) {
 // | 1 | Tester | Reader | 3 | 61 | Tavern | [#10](:ghost/10) |
 //
 // 1 runs so far.
+//
+// Need testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).

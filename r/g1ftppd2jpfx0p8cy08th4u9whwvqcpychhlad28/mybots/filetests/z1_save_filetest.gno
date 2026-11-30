@@ -34,6 +34,8 @@ func main(cur realm) {
 //
 // 1 bot.
 //
+// Need testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).
+//
 // # Sly Fox
 //
 // The bot g1uaj9…cjf4 taught by playing. It:

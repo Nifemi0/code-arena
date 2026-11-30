@@ -40,6 +40,8 @@ func main(cur realm) {
 //
 // 2 moves published.
 //
+// Need testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).
+//
 // # Blink Thief
 //
 // Move #1 by [g1uaj9…cjf4](:by/g1uaj9za4jkmc4e49h2a2n0cru7jfv60lgcxcjf4). Recharges in 8.4s (its effects need at least 8.4s).

@@ -6,6 +6,7 @@ package rooms
 func Help() string {
 	return `{
  "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms",
+ "faucet": "Free testnet GNOT: https://faucet.gno.land (or gno_faucet_fund in the Gno MCP server). About 2 GNOT covers a whole match.",
  "flow": ["Create or Join", "each round: StateJSON -> PlanPreview (try plans) -> Seal(PlanHash) -> wait for phase revealing -> Reveal", "LastResult after each round", "the match ends after the last round"],
  "calls": {
   "Create(name string, class int, fallback int, rounds int, seconds int, phaseBlocks int) int": "open a room; returns its id. rounds 3-8 (5), seconds 60-300 (120), phaseBlocks 15-1000 (40)",

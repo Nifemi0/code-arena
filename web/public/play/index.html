@@ -226,6 +226,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 <script src="rooms-demo.js"></script>
 <script src="moves.js"></script>
 <script src="teach.js"></script>
+<script src="live.js"></script>
 <script>
 "use strict";
 const R = window.Rules;
@@ -926,6 +927,7 @@ function simulate(dt) {
   acc += dt * (mode === "watch" ? speed : 1);
   let n = 0;
   while (acc >= Match.DT && n < 4) {
+    if (room && room.live && game.g.T >= Math.min(game.a.inputs.length, game.ghost.length)) { acc = 0; break; }
     acc -= Match.DT; n++;
     let dir = R.Still;
     if (mode === "play") { const p = playerInput(); dir = R.dirOf(p.mx, p.my); }
@@ -1172,6 +1174,11 @@ function bubbles() {
     $("bubbleA").dataset.until = $("bubbleB").dataset.until = performance.now() + room.roundTicks * 100 * .75 / speed;
     $("roomInfo").textContent = `${room.title} \u00b7 round ${r + 1} of ${Math.ceil(room.ticks / room.roundTicks)}`;
   }
+  if (room.live) {
+    const base = `${room.title} \u00b7 round ${r + 1} of ${Math.ceil(room.ticks / room.roundTicks)}`;
+    const txt = room.status ? `${base} \u00b7 ${room.status}` : base;
+    if ($("roomInfo").textContent !== txt) $("roomInfo").textContent = txt;
+  }
   for (const [id, s] of [["bubbleA", 0], ["bubbleB", 1]]) {
     const el = $(id), f = world.fighters[s];
     const show = el.innerHTML && performance.now() < +el.dataset.until && running;
@@ -1182,6 +1189,34 @@ function bubbles() {
     el.style.left = Math.max(130, Math.min(window.innerWidth - 130, x)) + "px";
     el.style.top = Math.max(150, y) + "px";
   }
+}
+
+// ---------- live room on testnet (index.html?room=<id>) ----------
+const CLASSNAME = (c) => CLASS[c].name;
+async function startLive(id) {
+  let first;
+  try { first = await LiveRoom.fetchRoom(id); } catch (e) { say("Couldn't reach the chain: " + e.message); return; }
+  const st = first.state, inp = first.inputs;
+  if (st.phase === "waiting") { say(`Room #${id} is waiting for a second player.`); setTimeout(() => startLive(id), 5000); return; }
+  const P = st.players;
+  room = { live: true, id, seed: inp.seed, ticks: inp.ticks, roundTicks: st.roundTicks, classA: inp.classA, classB: inp.classB,
+    a: inp.a, b: inp.b, nameA: P[0].name || "Side A", nameB: P[1].name || "Side B", thoughtsA: [], thoughtsB: [],
+    title: `Live room #${id} on testnet: ${P[0].name} vs ${P[1].name}`, note: `Played round by round on Gno.land testnet. Every input came from the chain.` };
+  start("watch");
+  livePoll(id);
+}
+function livePoll(id) {
+  if (!room || !room.live || room.id !== id) return;
+  LiveRoom.fetchRoom(id).then(({ state, inputs }) => {
+    if (!room || !room.live || !game) return;
+    game.a.inputs = inputs.a; game.ghost = inputs.b; room.a = inputs.a; room.b = inputs.b;
+    const P = state.players, ph = state.phase;
+    const waiting = game.g.T >= Math.min(inputs.a.length, inputs.b.length) && ph !== "done";
+    const who = ph === "sealing" ? P.filter((p) => !p.sealed).map((p) => p.name) : ph === "revealing" ? P.filter((p) => !p.revealed).map((p) => p.name) : [];
+    room.status = waiting ? `round ${state.round + 1}: ${ph === "sealing" ? "planning" : "revealing"}${who.length ? ", waiting for " + who.join(" and ") : ""}` : "";
+    if (ph === "done" && game.g.T >= inputs.a.length) return;
+    setTimeout(() => livePoll(id), 4000);
+  }).catch(() => setTimeout(() => livePoll(id), 6000));
 }
 
 // ---------- off-screen pointers ----------
@@ -1388,6 +1423,8 @@ Promise.all(CLASS.map((c) => new Promise((res) => loader.load(`img/${c.key}.webp
   .then(() => {
     $("loading").hidden = true;
     resize(); renderMenu(); showMenu();
+    const liveId = new URLSearchParams(location.search).get("room");
+    if (liveId) startLive(+liveId);
     requestAnimationFrame(frame);
   });
 </script>

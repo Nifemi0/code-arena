@@ -76,5 +76,6 @@ func Render(path string) string {
 	} else {
 		b.WriteString("\n" + strconv.Itoa(n) + " bots.\n")
 	}
+	b.WriteString("\nNeed testnet GNOT to play? Get it free at [faucet.gno.land](https://faucet.gno.land).\n")
 	return b.String()
 }
