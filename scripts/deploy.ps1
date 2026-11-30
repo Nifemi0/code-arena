@@ -22,21 +22,28 @@ param(
     [string]$Root = (Split-Path -Parent $PSScriptRoot),
     [string]$GnokeyHome = "",
     [string]$PasswordFile = "",
-    [string]$GasFee = "200000ugnot",
-    [string]$GasWanted = "200000000",
+    [string]$GasFee = "500000ugnot",
+    [string]$GasWanted = "500000000",
     [string]$MaxDeposit = "50000000ugnot"
 )
 
 $ErrorActionPreference = "Stop"
 
-# Deploy order: libraries first, then the arena, then the bots that register with it.
+# Deploy order: libraries first, then the realms that import them.
 $packages = @(
+    # the bot arena (live since 2026-11-27)
     "p/*/bot",
     "p/*/game",
     "p/*/strategies",
     "r/*/arena/v2",
     "r/*/bots/starter/v2",
-    "r/*/bots/reader/v2"
+    "r/*/bots/reader/v2",
+    # the brawler: rules, ranked scores, learned bots, agent rooms, move recipes
+    "p/*/brawl",
+    "r/*/brawl",
+    "r/*/mybots",
+    "r/*/rooms",
+    "r/*/moves"
 )
 
 function Get-ModulePath([string]$dir) {
@@ -106,6 +113,8 @@ foreach ($pattern in $packages) {
 }
 
 Write-Host ""
-Write-Host "Done. Open the arena:"
-$arena = Get-ModulePath (Get-ChildItem -Path (Join-Path $Root "r/*/arena/v2") -Directory)[0].FullName
-Write-Host "  $($arena -replace '^gno\.land', '')"
+Write-Host "Done. Open them on gnoweb:"
+foreach ($pattern in @("r/*/arena/v2", "r/*/brawl", "r/*/rooms", "r/*/moves", "r/*/mybots")) {
+    $path = Get-ModulePath (Get-ChildItem -Path (Join-Path $Root $pattern) -Directory)[0].FullName
+    Write-Host "  $($path -replace '^gno\.land', '')"
+}
