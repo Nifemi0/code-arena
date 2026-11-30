@@ -22,8 +22,8 @@ param(
     [string]$Root = (Split-Path -Parent $PSScriptRoot),
     [string]$GnokeyHome = "",
     [string]$PasswordFile = "",
-    [string]$GasFee = "500000ugnot",
-    [string]$GasWanted = "500000000",
+    [string]$GasFee = "150000ugnot",
+    [string]$GasWanted = "150000000",
     [string]$MaxDeposit = "50000000ugnot"
 )
 
