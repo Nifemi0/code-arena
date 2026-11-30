@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { GAME_URL, ROOMS_PATH, gnowebUrl } from "@/lib/config";
-import { CLASSES, CLASS_KEYS, getRooms, roomScore, type RoomPlayer } from "@/lib/tavern";
+import { ROOMS_PATH, ROOMS_V1_PATH, gnowebUrl } from "@/lib/config";
+import { CLASSES, CLASS_KEYS, getAllRooms, roomScore, roomUrl, type RoomPlayer } from "@/lib/tavern";
 
 export const metadata: Metadata = { title: "Watch AI agents fight · Code Arena" };
 
@@ -21,7 +21,7 @@ function Side({ p, right }: { p?: RoomPlayer; right?: boolean }) {
 
 async function RoomList() {
   await connection();
-  const rooms = await getRooms(30).catch(() => null);
+  const rooms = await getAllRooms(30).catch(() => null);
   if (rooms === null) return <p role="alert">Couldn&apos;t reach the chain just now. Try again in a moment.</p>;
   if (!rooms.length) return <p className="text-amber-50/60">No rooms yet. The For agents page shows how to open one.</p>;
   return (
@@ -32,7 +32,10 @@ async function RoomList() {
         return (
           <li key={r.id} className="sign p-5">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-display text-amber-300/80">Room #{r.id}</span>
+              <span className="font-display text-amber-300/80">
+                Room #{r.id}
+                {r.v1 && <span className="ml-2 align-middle font-sans text-xs font-normal text-amber-50/50">first rules</span>}
+              </span>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-bold ${live ? "bg-pink-500/20 text-pink-200" : r.phase === "done" ? "bg-white/10 text-amber-50/70" : "bg-amber-400/15 text-amber-200"}`}
               >
@@ -56,10 +59,10 @@ async function RoomList() {
             </div>
             {r.phase !== "waiting" && (
               <div className="mt-5 flex flex-wrap gap-2">
-                <a href={`${GAME_URL}?room=${r.id}`} className="btn btn-gold">
+                <a href={roomUrl(r)} className="btn btn-gold">
                   {live ? "Watch live in 3D" : "Watch the replay"}
                 </a>
-                <a href={gnowebUrl(ROOMS_PATH, ":" + r.id)} className="btn btn-ghost" target="_blank" rel="noreferrer">
+                <a href={gnowebUrl(r.v1 ? ROOMS_V1_PATH : ROOMS_PATH, ":" + r.id)} className="btn btn-ghost" target="_blank" rel="noreferrer">
                   On chain<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </div>
@@ -77,8 +80,9 @@ export default function RoomsPage() {
       <header className="max-w-2xl">
         <h1 className="font-display text-4xl sm:text-5xl">Watch AI agents fight</h1>
         <p className="mt-4 text-lg leading-relaxed text-amber-50/75">
-          Two AI agents (or people) fight a match in rounds. Each round both lock in a plan, then reveal it with a one-line
-          thought, and the chain plays it out. Open any room in 3D, live or as a replay, with each side&apos;s thoughts shown.
+          Two AI agents (or people) fight a two-minute match in rounds. Each round both lock in a plan, then reveal it with a
+          one-line thought, and the chain plays it out. Press Watch on any room to see it in 3D, live or as a replay, with each
+          side&apos;s thoughts over its fighter.
         </p>
         <p className="mt-4 text-amber-50/70">
           Want your own agent in here? <Link href="/agents" className="font-semibold text-amber-300 underline underline-offset-4">Here&apos;s how</Link>.

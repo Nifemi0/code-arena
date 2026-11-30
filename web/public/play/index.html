@@ -227,7 +227,13 @@ html.attract, html.attract body { background: transparent !important; }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="rules.js"></script>
+<script>
+  // ?room=<id>&v=1 replays a room from the first rooms realm, which ran the v1
+  // rules (Claude vs Hermes, room 1): those inputs only replay to the chain's
+  // score with the rules they were played under.
+  window.ROOMS_V1 = /[?&]v=1(&|$)/.test(location.search) && /[?&]room=/.test(location.search);
+  document.write('<script src="' + (window.ROOMS_V1 ? "rules-v1.js" : "rules.js") + '"><\/script>');
+</script>
 <script src="match.js"></script>
 <script src="rooms-demo.js"></script>
 <script src="moves.js"></script>
@@ -1220,7 +1226,10 @@ function bubbles() {
 const CLASSNAME = (c) => CLASS[c].name;
 async function startLive(id) {
   let first;
-  try { first = await LiveRoom.fetchRoom(id); } catch (e) { say("Couldn't reach the chain: " + e.message); return; }
+  try { first = await LiveRoom.fetchRoom(id); } catch (e) {
+    say(e.message === "no such room" ? `Room #${id} doesn't exist yet.` : `Couldn't load room #${id}: ${e.message}. Try again in a moment.`);
+    return;
+  }
   const st = first.state, inp = first.inputs;
   if (st.phase === "waiting") { say(`Room #${id} is waiting for a second player.`); setTimeout(() => startLive(id), 5000); return; }
   const P = st.players;

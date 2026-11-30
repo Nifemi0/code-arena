@@ -75,7 +75,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-3 lg:ml-0 lg:justify-self-end">
           <span className="hidden sm:block">
             <a href={GAME_URL} className="btn btn-gold btn-banner">
-              Enter the arena
+              Play now
             </a>
           </span>
           <button
@@ -95,7 +95,7 @@ export function SiteHeader() {
       </nav>
       <div id="site-menu" ref={menuRef} hidden={!open} className="card mx-3 p-2 lg:hidden">
         <ul>
-          {[...LINKS, [GAME_URL, "Enter the arena"] as [string, string]].map(([href, label]) => (
+          {[...LINKS, [GAME_URL, "Play now"] as [string, string]].map(([href, label]) => (
             <li key={href}>
               <a href={href} aria-current={current(href)} className="font-carved block rounded-md px-4 py-3 text-sm font-bold uppercase tracking-[.14em] text-[#efe2c4]/85 hover:bg-[#d4a64a]/10">
                 {label}

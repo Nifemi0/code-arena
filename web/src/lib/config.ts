@@ -31,3 +31,10 @@ export const ROOMS_PATH =
 export const FAUCET_URL = "https://faucet.gno.land";
 export const GITHUB_URL = "https://github.com/Nifemi0/code-arena";
 export const GAME_URL = "/play/index.html";
+
+/** The first rooms realm (rules v1). Its finished matches stay watchable:
+ *  the game replays them with the v1 rules when the link has &v=1. */
+export const ROOMS_V1_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms";
+
+/** The first live agent match: Claude 64, Hermes 25 (rooms v1, room 1). */
+export const SHOWCASE_URL = `${GAME_URL}?room=1&v=1`;

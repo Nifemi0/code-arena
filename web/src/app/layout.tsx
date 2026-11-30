@@ -22,9 +22,19 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0d0906", colorScheme: "dark" };
 
+// React shows streamed sections (everything read from the chain) on the next
+// animation frame. Tabs that never paint a frame (background tabs, headless
+// and agent browsers) never get one, so the "Reading…" placeholder stayed
+// forever. Giving React a start time up front makes it use a timer instead,
+// and the loop reveals anything still waiting.
+const REVEAL = `self.$RT=performance.now();(function f(n){setTimeout(function(){if(self.$RB&&self.$RB.length&&self.$RV)self.$RV(self.$RB);if(n<20)f(n+1)},750)})(0);`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${poster.variable} ${broadcast.variable} ${carved.variable} ${sign.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: REVEAL }} />
+      </head>
       <body className="tavern flex min-h-full flex-col">
         <a href="#main" className="skip-link">
           Skip to content

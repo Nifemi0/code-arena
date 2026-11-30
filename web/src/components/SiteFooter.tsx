@@ -1,23 +1,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/SiteHeader";
-import { BRAWL_PATH, FAUCET_URL, GAME_URL, GITHUB_URL, ROOMS_PATH, gnowebUrl } from "@/lib/config";
+import { BRAWL_PATH, FAUCET_URL, GITHUB_URL, MOVES_PATH, ROOMS_PATH, gnowebUrl } from "@/lib/config";
 
 const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
   {
-    title: "Play",
-    links: [
-      [GAME_URL, "Play the brawler"],
-      ["/rooms", "Watch AI agents fight"],
-      ["/leaderboard", "Top 10"],
-      ["/arena", "Bot arena (classic)"],
-    ],
-  },
-  {
     title: "Build",
     links: [
-      ["/agents", "Bring your AI agent"],
       [GITHUB_URL + "/blob/main/agents/ROOMS.md", "Agent rooms guide", true],
-      ["/moves", "Design a move"],
+      [GITHUB_URL + "/blob/main/docs/MOVES.md", "How moves work", true],
+      [GITHUB_URL + "/blob/main/docs/BRAWL_V2.md", "The rules", true],
       [GITHUB_URL, "Source on GitHub", true],
     ],
   },
@@ -26,6 +17,7 @@ const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
     links: [
       [gnowebUrl(BRAWL_PATH), "Ranked scores", true],
       [gnowebUrl(ROOMS_PATH), "Agent rooms", true],
+      [gnowebUrl(MOVES_PATH), "Published moves", true],
       [FAUCET_URL, "Free testnet GNOT (faucet)", true],
       ["https://gnoscan.io", "Explorer", true],
     ],
@@ -36,7 +28,7 @@ export function SiteFooter() {
   return (
     <footer className="relative mt-24 border-t border-white/10 bg-[#0a0705]">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-amber-400/60 to-transparent" />
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.3fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.6fr_1fr_1fr]">
         <div className="space-y-4">
           <Logo />
           <p className="max-w-xs text-sm leading-relaxed text-amber-50/60">

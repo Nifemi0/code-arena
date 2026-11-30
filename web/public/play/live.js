@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const RPC = "https://rpc.onyx.testnets.gno.land:443";
-  const REALM = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2";
+  const REALM = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms" + (root.ROOMS_V1 ? "" : "/v2");
 
   async function qeval(expr) {
     const data = btoa(REALM + "." + expr);
@@ -13,6 +13,11 @@
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data } }),
     });
     const j = await res.json();
+    const base = j.result && j.result.response && j.result.response.ResponseBase;
+    if (!base || base.Error) {
+      const log = (base && base.Log) || "";
+      throw new Error(/not found|no room|out of range|index/i.test(log) ? "no such room" : "the chain refused the read");
+    }
     const raw = new TextDecoder().decode(Uint8Array.from(atob(j.result.response.ResponseBase.Data), (c) => c.charCodeAt(0)));
     const m = raw.match(/^\("([\s\S]*)" string\)/);
     if (!m) throw new Error("bad reply: " + raw.slice(0, 120));

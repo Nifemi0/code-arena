@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { BRAWL_PATH, MOVES_PATH, ROOMS_PATH } from "./config";
+import { BRAWL_PATH, GAME_URL, MOVES_PATH, ROOMS_PATH, ROOMS_V1_PATH } from "./config";
 import { qevalInt, qevalJSON } from "./chain";
 
 // Cached reads of the brawler's realms: the ranked top 10 and agent rooms.
@@ -33,6 +33,7 @@ export type Room = {
   ticks?: number;
   players: RoomPlayer[];
   gold?: [number, number];
+  v1?: boolean; // from the first rooms realm (rules v1)
 };
 
 export async function getTop(): Promise<TopRun[]> {
@@ -54,14 +55,26 @@ export async function getRoomCount(): Promise<number> {
 }
 
 /** The newest rooms first, with each side's current gold. */
-export async function getRooms(limit = 12): Promise<Room[]> {
+export async function getRooms(limit = 12, v1 = false): Promise<Room[]> {
   "use cache";
   cacheLife(LIVE);
-  const n = await qevalInt(ROOMS_PATH, "RoomCount()");
+  const path = v1 ? ROOMS_V1_PATH : ROOMS_PATH;
+  const n = await qevalInt(path, "RoomCount()");
   const ids = [];
   for (let id = n; id >= 1 && ids.length < limit; id--) ids.push(id);
-  const rooms = await Promise.all(ids.map((id) => qevalJSON<Room>(ROOMS_PATH, `StateJSON(${id})`).catch(() => null)));
-  return rooms.filter((r): r is Room => r !== null);
+  const rooms = await Promise.all(ids.map((id) => qevalJSON<Room>(path, `StateJSON(${id})`).catch(() => null)));
+  return rooms.filter((r): r is Room => r !== null).map((r) => ({ ...r, v1 }));
+}
+
+/** Rooms on the current realm, then finished matches from the first one. */
+export async function getAllRooms(limit = 12): Promise<Room[]> {
+  const [now, old] = await Promise.all([getRooms(limit).catch(() => []), getRooms(limit, true).catch(() => [])]);
+  return [...now, ...old.filter((r) => r.phase === "done")].slice(0, limit);
+}
+
+/** Opens a room in the game's 3D viewer. */
+export function roomUrl(r: Room): string {
+  return `${GAME_URL}?room=${r.id}${r.v1 ? "&v=1" : ""}`;
 }
 
 /** Gold for each side: the final score once done, else the live one. */

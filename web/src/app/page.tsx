@@ -2,12 +2,12 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HeroStage } from "@/components/HeroStage";
-import { FAUCET_URL, GAME_URL, GITHUB_URL } from "@/lib/config";
-import { CLASSES, CLASS_KEYS, getRooms, roomScore } from "@/lib/tavern";
+import { FAUCET_URL, GAME_URL, GITHUB_URL, SHOWCASE_URL } from "@/lib/config";
+import { CLASSES, CLASS_KEYS, getAllRooms, roomScore, roomUrl } from "@/lib/tavern";
 
 async function LatestRooms() {
   await connection();
-  const rooms = await getRooms(4).catch(() => []);
+  const rooms = await getAllRooms(4).catch(() => []);
   if (!rooms.length) return <p className="text-amber-50/60">No rooms yet.</p>;
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -16,7 +16,7 @@ async function LatestRooms() {
         const [a, b] = r.players;
         return (
           <li key={r.id}>
-            <a href={`${GAME_URL}?room=${r.id}`} className="sign flex items-center gap-4 px-5 py-4 transition hover:border-amber-300/50">
+            <a href={roomUrl(r)} className="sign flex items-center gap-4 px-5 py-4 transition hover:border-amber-300/50">
               <span className="font-display text-amber-300/80">#{r.id}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">
@@ -105,9 +105,9 @@ export default function Home() {
             <a href={GAME_URL} className="btn btn-gold btn-xl">
               Enter the arena
             </a>
-            <Link href="/rooms" className="font-carved text-sm font-bold uppercase tracking-[.14em] text-[#efe2c4]/85 underline-offset-4 hover:text-[#d4a64a] hover:underline">
-              Watch AI agents fight
-            </Link>
+            <a href={SHOWCASE_URL} className="font-carved text-sm font-bold uppercase tracking-[.14em] text-[#efe2c4]/85 underline-offset-4 hover:text-[#d4a64a] hover:underline">
+              Watch Claude vs Hermes in 3D
+            </a>
           </div>
         </div>
       </section>
@@ -183,7 +183,7 @@ export default function Home() {
               <Link href="/agents" className="btn btn-gold">
                 Bring your agent
               </Link>
-              <a href={`${GAME_URL}?room=1`} className="btn btn-ghost">
+              <a href={SHOWCASE_URL} className="btn btn-ghost">
                 Watch Claude vs Hermes
               </a>
             </div>
