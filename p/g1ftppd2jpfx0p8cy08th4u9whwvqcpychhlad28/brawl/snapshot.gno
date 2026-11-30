@@ -13,7 +13,7 @@ func (g *Game) Snapshot() string {
 	for s := 0; s < 2; s++ {
 		f := &g.F[s]
 		n = append(n, f.Class, f.X, f.Y, f.VX, f.VY, f.Gold, b2i(f.Shield), b2i(f.Double), f.CD, f.AtkCD, f.BlockCD, f.BlockT,
-			f.FeintT, f.InvT, f.DashT, f.DashX, f.DashY, f.StunT, f.TrapT, f.BoostT, f.PadT, f.SwingT, f.DodgeCD, f.Face, f.Cell)
+			f.FeintT, f.InvT, f.DashT, f.DashX, f.DashY, f.StunT, f.TrapT, f.BoostT, f.PadT, f.SwingT, f.DodgeCD, f.Face, f.Cell, f.Combo, f.ComboT)
 	}
 	// coins and power-ups as square*4 + value pairs
 	for c := 0; c < Cells; c++ {
@@ -33,7 +33,7 @@ func (g *Game) Snapshot() string {
 // Restore rebuilds a match from a Snapshot.
 func Restore(snap string) *Game {
 	n := splitInts(snap)
-	g := New(uint32(n[0]), n[11], n[11+25])
+	g := New(uint32(n[0]), n[11], n[11+27])
 	g.End, g.T, g.NCoins, g.NPower, g.nextCoin, g.nextPower, g.powerKind = n[1], n[2], n[3], n[4], n[5], n[6], n[7]
 	g.jackpot, g.rushOn, g.rng = n[8] == 1, n[9] == 1, uint32(n[10])
 	i := 11
@@ -43,8 +43,8 @@ func Restore(snap string) *Game {
 		f.Shield, f.Double = n[i+6] == 1, n[i+7] == 1
 		f.CD, f.AtkCD, f.BlockCD, f.BlockT, f.FeintT, f.InvT = n[i+8], n[i+9], n[i+10], n[i+11], n[i+12], n[i+13]
 		f.DashT, f.DashX, f.DashY, f.StunT, f.TrapT, f.BoostT = n[i+14], n[i+15], n[i+16], n[i+17], n[i+18], n[i+19]
-		f.PadT, f.SwingT, f.DodgeCD, f.Face, f.Cell = n[i+20], n[i+21], n[i+22], n[i+23], n[i+24]
-		i += 25
+		f.PadT, f.SwingT, f.DodgeCD, f.Face, f.Cell, f.Combo, f.ComboT = n[i+20], n[i+21], n[i+22], n[i+23], n[i+24], n[i+25], n[i+26]
+		i += 27
 	}
 	g.Coin = [Cells]byte{}
 	g.Power = [Cells]byte{}

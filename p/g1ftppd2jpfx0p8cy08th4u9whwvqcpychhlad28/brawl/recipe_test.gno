@@ -31,9 +31,9 @@ func TestCopiesCostMore(t *testing.T) {
 		class int
 		fx    string
 	}{
-		{Hunter, "S15K25"},
+		{Hunter, "S15K25T55"},
 		{Brawler, "S21K91T41"},
-		{Coward, "D82I70"},
+		{Coward, "D82I70H00"},
 		{Reader, "P24"},
 	}
 	for _, c := range copies {

@@ -205,3 +205,81 @@ func TestParityProfiles(t *testing.T) {
 	out += strconv.Itoa(a) + "-" + strconv.Itoa(b)
 	t.Logf("PROFILEBOT %s", out)
 }
+
+// Smart plans: the browser must accept and refuse the same plans, with the
+// same errors, and play the same rounds with them.
+var planChecks = []string{
+	"collect 120; chase 60; if near 1.4: attack; auto 60",
+	"run NE 20; goto 7,7; collect 100; if near 5: special; flee 30",
+	"chase 40; attack; block; special; dodge; wait 5; chase 40; if near 2 attack",
+	"auto 300",
+	"goto (12,2) 80; goto 2, 12; collect 300",
+	"RUN se 10\nWAIT 3\nCollect 50;if NEAR 3.5 : Special",
+	"flee 100; run 5 20; collect 120",
+	"",
+	"chase 30; if near 1.4: attack; chase 10; if near 1.4: attack; chase 10; if near 1.4: attack; collect 200",
+	"goto 0,14; goto 14,0; goto 7,3; dodge; collect 150",
+	"run N", "run X 5", "run 16 5", "wait 0", "wait 301", "attack 3", "goto 15,3", "goto 3", "if far 2: attack",
+	"if near 0: attack", "if near 1.45: attack", "if near 2: jump", "fly 3", "collect", "chase -3", "run N 5 ; ; dance",
+	"caf\u00e9 3", "if near 2:", "goto 3,4 0",
+}
+
+func planCheckList() []string {
+	l := append([]string{}, planChecks...)
+	long := ""
+	for i := 0; i < 72; i++ {
+		long += "wait 1;"
+	}
+	return append(l, long)
+}
+
+func planFingerprint(seed uint32, ca, cb int, pa, pb string, i int) string {
+	g := NewLength(seed, ca, cb, 240)
+	a, _ := ParsePlan(pa)
+	var b *Plan
+	var bot *Bot
+	if i%2 == 0 {
+		b, _ = ParsePlan(pb)
+	} else {
+		bot = NewBot(i%3, seed)
+	}
+	var h uint32
+	for !g.Over() {
+		m0, a0 := a.Next(g, 0)
+		var m1, a1 int
+		if b != nil {
+			m1, a1 = b.Next(g, 1)
+		} else {
+			m1, a1 = bot.Act(g, 1)
+		}
+		g.Step(m0, a0, m1, a1)
+		for s := 0; s < 2; s++ {
+			f := g.F[s]
+			h = h*31 + uint32(f.X+7*f.Y+13*f.Gold+17*f.StunT+19*m0+23*a0)
+		}
+		h = h*31 + uint32(g.NCoins)
+	}
+	done := 0
+	if a.Done() {
+		done = 1
+	}
+	return strconv.Itoa(g.F[0].Gold) + "-" + strconv.Itoa(g.F[1].Gold) + ":" + strconv.Itoa(done) + ":" + strconv.FormatUint(uint64(h), 10)
+}
+
+func TestParityPlans(t *testing.T) {
+	out := ""
+	ok := []string{}
+	for _, s := range planCheckList() {
+		if _, err := ParsePlan(s); err != "" {
+			out += "[" + err + "] "
+			continue
+		}
+		ok = append(ok, s)
+		out += "ok "
+	}
+	n := len(ok)
+	for i := 0; i < 16; i++ {
+		out += planFingerprint(uint32(i*19+5), i%5, (i*2+1)%5, ok[i%n], ok[(i+3)%n], i) + " "
+	}
+	t.Logf("PLANS %s", out)
+}

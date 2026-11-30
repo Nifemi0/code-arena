@@ -23,7 +23,7 @@ import (
 	"strconv"
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
 	"gno.land/p/nt/ufmt/v0"
 )
 

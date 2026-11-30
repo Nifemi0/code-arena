@@ -90,6 +90,8 @@
         case "powerSpawn": out({ type: "powerSpawn", items: e.cells.map((c) => { const it = this.item(c, { kind: e.val }); this.powerAt.set(c, it); return it; }) }); break;
         case "power": { const it = this.powerAt.get(e.cell); this.powerAt.delete(e.cell); out({ type: "power", s: e.s, id: it ? it.id : -1, kind: e.kind }); break; }
         case "beam": out({ type: "beam", s: e.s, hit: e.hit, x: e.x / R.U, y: e.y / R.U }); break;
+        // a hit knocks coins loose onto the floor round the victim
+        case "knockout": out({ type: "knockout", s: e.s, n: e.n, bounty: e.bounty, items: e.cells.map((c) => { const it = this.item(c, {}); this.coinAt.set(c, it); return it; }) }); break;
         default: out(e);
       }
     }

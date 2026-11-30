@@ -201,7 +201,7 @@ html.attract, html.attract body { background: transparent !important; }
 <div class="overlay" id="menu" hidden>
   <div class="wrap">
     <div class="sign"><div class="kicker">TAVERN BRAWL</div><div class="logo">CODE<br>ARENA</div></div>
-    <p class="sub">A one-minute bar fight for gold. Grab coins, rob your rival, land your special. The Gno.land chain replays every punch to check the score.</p>
+    <p class="sub">A one-minute bar fight for gold. Grab coins, knock gold loose from your rival, land your special. The Gno.land chain replays every punch to check the score.</p>
     <div class="label">Pick your brawler</div>
     <div class="roster" id="roster"></div>
     <div class="detail" id="detail"></div>
@@ -239,10 +239,10 @@ const R = window.Rules;
 const S = 1.6;        // world units per square
 
 const CLASS = [
-  { key: "hunter", name: "Hunter", color: "#2ee6d6", special: "Long Shot", desc: "Fires a laser at the rival up to 5 squares away and steals a coin. Tables and crates block it." },
-  { key: "brawler", name: "Brawler", color: "#ffc53d", special: "Haymaker", desc: "A huge punch up close that steals 2 coins. A block only cuts it to 1." },
-  { key: "coward", name: "Coward", color: "#9be15d", special: "Jetpack Dash", desc: "Blasts 4 squares the way you steer (or toward the nearest coin) and can't be robbed while flying." },
-  { key: "trickster", name: "Trickster", color: "#c77dff", special: "Feint", desc: "Fakes out a rival up close: counters their hit, or pickpockets a coin if they didn't swing." },
+  { key: "hunter", name: "Hunter", color: "#2ee6d6", special: "Long Shot", desc: "Fires a laser at the rival up to 5 squares away: knocks a coin loose and dazes them for half a second. Tables and crates block it." },
+  { key: "brawler", name: "Brawler", color: "#ffc53d", special: "Haymaker", desc: "A huge punch up close that knocks 2 coins loose and stuns. A block only cuts it to 1." },
+  { key: "coward", name: "Coward", color: "#9be15d", special: "Jetpack Dash", desc: "Blasts 4 squares the way you steer (or toward the nearest coin), raises a shield and can't be hit while flying." },
+  { key: "trickster", name: "Trickster", color: "#c77dff", special: "Feint", desc: "Fakes out a rival up close: counters their hit (that coin comes straight to you), or knocks a coin loose if they didn't swing." },
   { key: "reader", name: "Reader", color: "#8b9bff", special: "Coin Magnet", desc: "Yanks the 2 nearest coins within 4 squares straight into its hands." },
 ];
 const ARENAS = [
@@ -986,6 +986,18 @@ function effect(e) {
       if (!keeperFlags.steal) { keeperFlags.steal = true; keeper(mode === "play" && s === 0 ? "stealYou" : "steal"); }
       if (mode === "play") { if (o === 0) hurt(); else stats.hits += e.n; }
       break;
+    case "knockout":
+      popText(`-${e.n}`, F[o], "#ff6b6b", 80);
+      for (const c of e.items) addCoin(c, true);
+      burst(at(F[o]), 0xffc53d, 10 + 4 * e.n, 5, .3);
+      say(stealLine(e) + (e.bounty ? " Bounty: double off the leader!" : "")); if (mode !== "menu") sfx.play("steal");
+      if (!keeperFlags.steal) { keeperFlags.steal = true; keeper(mode === "play" && s === 0 ? "stealYou" : "steal"); }
+      if (mode === "play") { if (o === 0) hurt(); else stats.hits += e.n; }
+      break;
+    case "combo":
+      popText("COMBO! STUNNED", F[o], "#ff9f1c", 120); shake = Math.max(shake, .4); say(`${who(s)} lands three in a row: ${who(o)} is stunned!`);
+      if (mode !== "menu") sfx.play("boom");
+      break;
     case "shieldBreak":
       popText("BLOCKED", F[s], "#4fc3ff");
       break;
@@ -1053,12 +1065,13 @@ function stealLine(e) {
   const who = mode === "play" ? (e.s === 0 ? "You" : CLASS[game.f[1].cls].name) : CLASS[game.f[e.s].cls].name;
   const cls = game.f[e.s].cls, coins = `${e.n} coin${e.n > 1 ? "s" : ""}`;
   const f = game.f[e.s];
+  if (e.type === "steal") return `${who} counters and takes ${coins}!`;
   if (f.cd > f.cdMax - .1) {
-    if (cls === 0) return `Long Shot! ${who} snipes ${coins}.`;
+    if (cls === 0) return `Long Shot! ${who} knocks ${coins} loose.`;
     if (cls === 1) return `HAYMAKER! ${who} knocks out ${coins}!`;
-    if (cls === 3) return `Feint! ${who} pickpockets ${coins}.`;
+    if (cls === 3) return `Feint! ${who} knocks ${coins} loose.`;
   }
-  return `${who} steals ${coins}!`;
+  return `${who} knocks ${coins} loose. Grab ${e.n > 1 ? "them" : "it"}!`;
 }
 
 // chainCheck replays the run the way the chain's brawl realm will, and keeps

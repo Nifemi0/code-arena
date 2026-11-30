@@ -44,6 +44,11 @@ const (
 	FeintT   = 6
 	DodgeCD  = 13
 
+	ComboGap  = 20 // a combo's hits land within this many ticks of each other
+	ComboHits = 3  // the hit that makes a combo stuns
+	ComboStun = 6
+	Bounty    = 15 // a lead this big doubles what hits knock out of the leader
+
 	Decay    = 500 // knockback kept per tick, per mille
 	KnockMul = 66  // knockback per point of power, per tick
 	SubStep  = 400 // longest move between wall checks
@@ -70,7 +75,7 @@ const (
 // Still means no movement this tick; 0..15 are directions.
 const Still = 16
 
-var SpecialCD = [5]int{42, 80, 34, 70, 38}
+var SpecialCD = [5]int{40, 80, 40, 56, 40}
 
 // Arenas are drawn by hand. Each list holds one square of every mirrored
 // pair as x, y; its twin sits at (14-x, 14-y).
@@ -148,6 +153,8 @@ type Fighter struct {
 	DodgeCD      int
 	Face         int
 	Cell         int // square it stands on; things on a square happen when you step onto it
+	Combo        int // hits landed on the rival in a row
+	ComboT       int // the combo is lost if the next hit doesn't land before this tick
 }
 
 type Game struct {
@@ -281,7 +288,11 @@ func (g *Game) free(c int) bool {
 
 // spawnAt puts a mirrored pair on square c and its opposite, if both are free.
 func (g *Game) spawnAt(c int, power bool, val int) bool {
-	m := Cells - 1 - c
+	return g.place(c, Cells-1-c, power, val)
+}
+
+// place puts a pair on squares c and m, if both are free.
+func (g *Game) place(c, m int, power bool, val int) bool {
 	if c == m || !g.free(c) || !g.free(m) {
 		return false
 	}
@@ -295,12 +306,48 @@ func (g *Game) spawnAt(c int, power bool, val int) bool {
 	return true
 }
 
+// spawnPair drops a pair of coins or power-ups. Usually the pair is mirrored
+// through the middle, one in each half of the floor. While a fighter trails by
+// Bounty or more, new coins favour the trailing fighter's half instead: the
+// pair is mirrored across the other diagonal, so both land in that half.
 func (g *Game) spawnPair(power bool, val int) {
+	half := -1
+	if !power {
+		half = g.trailingHalf()
+	}
 	for i := 0; i < 40; i++ {
-		if g.spawnAt(g.rand()*Cells>>24, power, val) {
+		c := g.rand() * Cells >> 24
+		if half < 0 {
+			if g.spawnAt(c, power, val) {
+				return
+			}
+			continue
+		}
+		x, y := c%Size, c/Size
+		if x+y != Size-1 && (x+y < Size-1) != (half == 0) {
+			x, y = Size-1-x, Size-1-y
+		}
+		if g.place(y*Size+x, x*Size+y, power, val) {
 			return
 		}
 	}
+}
+
+// trailingHalf is the half of the floor the trailing fighter stands in while
+// the lead is Bounty or more: 0 for A's corner (x+y < 14), 1 for B's; -1
+// while the match is close.
+func (g *Game) trailingHalf() int {
+	a, b := &g.F[0], &g.F[1]
+	tr := a
+	if a.Gold-b.Gold >= Bounty {
+		tr = b
+	} else if b.Gold-a.Gold < Bounty {
+		return -1
+	}
+	if tr.X/U+tr.Y/U < Size-1 {
+		return 0
+	}
+	return 1
 }
 
 func (g *Game) Over() bool { return g.T >= g.End }
@@ -554,6 +601,76 @@ func (g *Game) collect(me *Fighter, val int) {
 	me.Gold += val
 }
 
+// hit is a blow from side s that lands: it knocks n gold out of the rival
+// onto the floor round them (twice as much from a leader who is Bounty or
+// more ahead), and counts towards a combo; the ComboHits-th hit in a row
+// within ComboGap ticks of the last stuns the rival.
+func (g *Game) hit(s, n int) {
+	t := g.T
+	me, o := &g.F[s], &g.F[1-s]
+	o.Combo = 0 // taking a hit breaks your own combo
+	if t < me.ComboT {
+		me.Combo++
+	} else {
+		me.Combo = 1
+	}
+	me.ComboT = t + ComboGap
+	if me.Combo >= ComboHits {
+		me.Combo = 0
+		o.StunT = imax(o.StunT, t+ComboStun)
+	}
+	if o.Gold-me.Gold >= Bounty {
+		n *= 2
+	}
+	if n > 0 && o.Shield {
+		n--
+		o.Shield = false
+	}
+	if n > o.Gold {
+		n = o.Gold
+	}
+	if n <= 0 {
+		return
+	}
+	o.Gold -= n
+	g.drop(o, me, n)
+}
+
+// The squares round a fighter, nearest first: the ring of 8, then the ring of 16.
+var ringX = [24]int{1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1, 0, 1}
+var ringY = [24]int{0, 1, 1, 1, 0, -1, -1, -1, -2, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2}
+
+// drop scatters n coins knocked out of victim onto free squares round it:
+// each on the free square of the inner ring nearest the hitter (the outer
+// ring if the inner one is full; ties go to the first in ringX order). If
+// there is no room at all, the hitter pockets the rest.
+func (g *Game) drop(victim, hitter *Fighter, n int) {
+	cx, cy := victim.X/U, victim.Y/U
+	for ; n > 0; n-- {
+		best, bd := -1, 0
+		for k := 0; k < 24; k++ {
+			if k == 8 && best >= 0 {
+				break
+			}
+			x, y := cx+ringX[k], cy+ringY[k]
+			if x < 1 || y < 1 || x >= Size-1 || y >= Size-1 || !g.free(y*Size+x) {
+				continue
+			}
+			dx, dy := x*U+U/2-hitter.X, y*U+U/2-hitter.Y
+			if d := dx*dx + dy*dy; best < 0 || d < bd {
+				best, bd = y*Size+x, d
+			}
+		}
+		if best < 0 {
+			hitter.Gold += n
+			return
+		}
+		g.Coin[best] = 1
+		g.NCoins++
+	}
+}
+
+// steal moves n gold straight from the rival to side s (a parry).
 func (g *Game) steal(s, n int) {
 	thief, victim := &g.F[s], &g.F[1-s]
 	if n > 0 && victim.Shield {
@@ -628,12 +745,13 @@ func (g *Game) act(s, dir, action int) {
 		if dd > Melee*Melee || oSafe {
 			return
 		}
-		if oBlocks {
+		if oBlocks { // parried: the blocker takes a coin straight from you
+			me.Combo = 0
 			g.steal(1-s, 1)
 			me.StunT = t + 5
 			me.AtkCD = t + 9
 		} else {
-			g.steal(s, 1)
+			g.hit(s, 1)
 			knock(o, me, 3)
 		}
 	case Block:
@@ -662,8 +780,9 @@ func (g *Game) special(s, mx, my, dd int, oBlocks, oSafe bool) {
 	switch me.Class {
 	case Hunter:
 		if dd <= Long*Long && !oSafe && g.clear(me, o) {
-			g.steal(s, 1)
+			g.hit(s, 1)
 			knock(o, me, 2)
+			o.StunT = imax(o.StunT, t+5) // dazed for half a second
 		}
 	case Brawler:
 		if dd <= (Melee+150)*(Melee+150) && !oSafe {
@@ -671,7 +790,7 @@ func (g *Game) special(s, mx, my, dd int, oBlocks, oSafe bool) {
 			if oBlocks {
 				n = 1
 			}
-			g.steal(s, n)
+			g.hit(s, n)
 			knock(o, me, 9)
 			o.StunT = imax(o.StunT, t+4)
 		} else {
@@ -688,10 +807,11 @@ func (g *Game) special(s, mx, my, dd int, oBlocks, oSafe bool) {
 		}
 		dash(me, dx, dy, 4000, 3, t)
 		me.InvT = t + 7
+		me.Shield = true
 	case Trickster:
 		me.FeintT = t + FeintT
 		if dd <= Melee*Melee && t >= o.SwingT && !oSafe {
-			g.steal(s, 1)
+			g.hit(s, 1)
 		}
 	case Reader:
 		for k := 0; k < 2; k++ {

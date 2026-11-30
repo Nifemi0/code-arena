@@ -23,7 +23,8 @@ import (
 //	Dxm  dash x half-squares (1-8) in mode m: 0 the way you steer (away from
 //	     the rival if you stand still), 1 at the rival, 2 to the nearest gold,
 //	     3 away from the rival
-//	Snr  steal n gold (1-3) from the rival within range r; a block saves one
+//	Snr  knock n gold (1-3) loose from the rival within range r (onto the
+//	     floor round them, like any hit); a block saves one
 //	Pnr  pull up to n coins (1-3) lying within r squares (1-5) into your purse
 //	H00  put up a shield, like the power-up: it saves one gold from the next steal
 //	Ttr  stun the rival t ticks (1-9) within range r; a block stops it
@@ -280,7 +281,7 @@ func (g *Game) recipe(s int, rec *Recipe, mx, my, dd int, oBlocks, oSafe bool) {
 				if oBlocks {
 					n--
 				}
-				g.steal(s, n)
+				g.hit(s, n)
 			}
 		case FxPull:
 			for k := 0; k < e.A; k++ {

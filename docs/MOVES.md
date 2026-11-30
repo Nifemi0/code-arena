@@ -2,7 +2,7 @@
 
 A move recipe is a special move written as data. Anyone can design one and
 publish it on chain; a fighter that equips it uses it in place of its class
-special. The chain (`p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl`, `recipe.gno`) and the browser
+special. The chain (`p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2`, `recipe.gno`) and the browser
 (`web/public/play/rules.js`) run it with the same whole-number rules, so a
 match with a recipe replays to the same score on both.
 
@@ -83,7 +83,7 @@ results were noise.
 - `PlayMoves`, `DuelMoves` and `VersusMove` are `Play`, `Duel` and `Versus`
   with recipes (`""` means the class special). With no recipe they play
   exactly as before: the `PARITY` and `BOTPARITY` fingerprints are unchanged.
-- `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves`: `Publish(recipe)` stores a valid recipe under
+- `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v2`: `Publish(recipe)` stores a valid recipe under
   the caller and returns its id (32 per author); `Check`, `Recipe`, `Author`,
   `Count`, `List(skip, n)`, `ByAuthor(addr)` and `MoveJSON(id)` read them; the
   page lists the newest moves, one move at `:move/<id>`, an author's at
@@ -102,13 +102,13 @@ Measured with `gno test -v -print-runtime-metrics`:
 | First publish ever (creates the two trees) | 1.06M | +2,164 bytes |
 | A later publish | about 0.55M | about 70 bytes; every 16th move opens a new bucket, about +2 KB |
 | Refused recipe | 0.65M | none |
-| Ranked replay vs Hard, class special (`Versus`) | 188.3M | |
+| Ranked replay vs Hard, class special (`Versus`) | 188.3M (v1; 234.9M in v2, see BRAWL_V2.md) | |
 | Same replay with a recipe (`VersusMove`) | 188.6M | |
 | Parsing a 3-effect recipe | under 1.5M (whole test) | |
 
 ## Checks
 
 ```sh
-gno test -v -run Parity ./p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl   # PARITY, BOTPARITY, RECIPES, MOVES, MOVEBOT
+gno test -v -run Parity ./p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl   # PARITY, BOTPARITY, RECIPES, MOVES, MOVEBOT, PROFILEBOT, PLANS
 node sim/browser/parity.js web/public/play/rules.js            # must print the same lines
 ```

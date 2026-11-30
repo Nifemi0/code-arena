@@ -6,8 +6,8 @@ package z2
 import (
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
 )
 
 var _ = strings.Repeat
@@ -25,4 +25,4 @@ func main(cur realm) {
 }
 
 // Error:
-// the chain replayed this run and got 1-62, not 99-0
+// the chain replayed this run and got 0-61, not 99-0

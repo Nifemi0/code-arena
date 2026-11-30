@@ -6,8 +6,8 @@ package z3
 import (
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
 )
 
 var _ = strings.Repeat
@@ -21,7 +21,7 @@ func run(c int) string {
 var still = strings.Repeat(string(rules.Encode(rules.Still, rules.None)), 600)
 
 func main(cur realm) {
-	brawl.Submit(cross(cur), brawl.HardBot, 0, rules.Reader, "Tester", run(0), 3, 61)
+	brawl.Submit(cross(cur), brawl.HardBot, 0, rules.Reader, "Tester", run(0), 3, 60)
 	println(brawl.Submit(cross(cur), brawl.EasyBot, 7, rules.Coward, "Tester", still, 40, 1))
 	println(brawl.Submit(cross(cur), brawl.HardBot, 4, rules.Coward, "Tester", run(3), 0, 64))
 	println(brawl.Submit(cross(cur), 10, 0, rules.Hunter, "Tester", run(5), 9, 2))
@@ -32,4 +32,4 @@ func main(cur realm) {
 // 0
 // 0
 // 0
-// 4 [{"id":10,"player":"g1rlwtj72r2qqm2gke0lps0af0ermmdl9wnwyt3q","name":"Tester","class":4,"seed":0,"arena":"Tavern","gold":3,"botGold":61,"height":123}]
+// 4 [{"id":10,"player":"g1rlwtj72r2qqm2gke0lps0af0ermmdl9wnwyt3q","name":"Tester","class":4,"seed":0,"arena":"Tavern","gold":3,"botGold":60,"height":123}]

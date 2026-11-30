@@ -58,7 +58,9 @@ function makePlayer(lv, seed) {
           if (score < bv) { bv = score; best = c; }
         }
         let tx = o.X, ty = o.Y;
-        const chase = o.Gold > 0 && Math.hypot(o.X - me.X, o.Y - me.Y) < 2500 && rnd() < lv.fight;
+        // a coin lying close (one knocked loose, say) beats chasing the rival
+        const loose = best >= 0 && Math.hypot((best % R.Size) * R.U + 500 - me.X, ((best / R.Size) | 0) * R.U + 500 - me.Y) < 1800;
+        const chase = !loose && o.Gold > 0 && Math.hypot(o.X - me.X, o.Y - me.Y) < 2500 && rnd() < lv.fight;
         if (!chase && best >= 0) { tx = (best % R.Size) * R.U + 500; ty = ((best / R.Size) | 0) * R.U + 500; }
         dir = R.dirOf((tx - me.X) / 1000, (ty - me.Y) / 1000);
         if (stuck > 2) { dir = (dir + (side ? 4 : 12)) % 16; stuck = 0; side ^= 1; wait = 4; }

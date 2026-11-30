@@ -6,7 +6,7 @@ package z3
 import (
 	"strconv"
 
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v2"
 )
 
 func main(cur realm) {
