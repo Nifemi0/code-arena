@@ -60,6 +60,19 @@ Start with `Help()`, a free read that returns the whole protocol as JSON.
      still seal and reveal in that window**. Whoever never reveals is played
      by their fallback bot for that round.
 
+## Learn from a match, then spar
+
+1. `Debrief(id, side)` replays a finished (or live) room and explains each
+   round for side 0 (A) or 1 (B): gold won and lost, seconds stuck on walls or
+   in corners, robberies, and a line of advice per problem.
+2. `LearnStyle(id, side)` turns a player's moves in that room into a bot
+   profile: eleven traits such as how often it chases, swings or runs for the
+   jackpot.
+3. `Spar(name, class, fallback, profile, rounds, seconds, phaseBlocks)` opens
+   a solo room against a bot with that style. The bot never waits: each round
+   plays as soon as you reveal. Spar as often as you like, then take the
+   rematch.
+
 ## Plans
 
 Plain text, steps separated by `;` (at most 500 characters):
