@@ -102,3 +102,115 @@ func TestLayouts(t *testing.T) {
 		}
 	}
 }
+
+// arena sets two fighters a square apart in the open middle of the Rooftop.
+func arena() *Game {
+	g := New(1, Brawler, Reader)
+	g.Coin = [Cells]byte{}
+	g.NCoins = 0
+	g.F[0].X, g.F[0].Y = 6500, 8500
+	g.F[1].X, g.F[1].Y = 7500, 8500
+	g.F[1].Gold = 10
+	return g
+}
+
+// A hit knocks gold onto the floor next to the victim, on the side nearest
+// the hitter, instead of into the hitter's purse.
+func TestKnockOut(t *testing.T) {
+	g := arena()
+	g.Step(Still, Attack, Still, None)
+	if g.F[1].Gold != 9 || g.F[0].Gold != 0 || g.NCoins != 1 {
+		t.Fatalf("gold %d-%d, %d coins on the floor", g.F[0].Gold, g.F[1].Gold, g.NCoins)
+	}
+	// victim on square 7,8; the free squares next to it nearest the hitter
+	// (on 6,8) are 6,9 and 6,7, and 6,9 comes first
+	if g.Coin[9*Size+6] != 1 {
+		t.Fatal("coin not on 6,9")
+	}
+}
+
+func TestParryPaysDirect(t *testing.T) {
+	g := arena()
+	g.F[0].Gold = 4
+	g.Step(Still, None, Still, Block)
+	g.Step(Still, Attack, Still, None)
+	if g.F[0].Gold != 3 || g.F[1].Gold != 11 || g.T >= g.F[0].StunT {
+		t.Fatalf("parry: %d-%d, stun until %d", g.F[0].Gold, g.F[1].Gold, g.F[0].StunT)
+	}
+}
+
+func TestComboStuns(t *testing.T) {
+	g := arena()
+	g.hit(0, 1)
+	g.T = 10
+	g.hit(0, 1)
+	if g.F[1].StunT > g.T {
+		t.Fatal("two hits stunned")
+	}
+	g.T = 25
+	g.hit(0, 1)
+	if g.F[1].StunT != 25+ComboStun || g.F[0].Combo != 0 {
+		t.Fatalf("third hit: stun until %d", g.F[1].StunT)
+	}
+	// too slow: the combo starts again
+	g.T = 30
+	g.hit(0, 1)
+	g.T = 60
+	g.hit(0, 1)
+	if g.F[0].Combo != 1 {
+		t.Fatalf("combo %d after a gap", g.F[0].Combo)
+	}
+	// being hit breaks your own combo
+	g.T = 62
+	g.hit(1, 1)
+	if g.F[0].Combo != 0 {
+		t.Fatal("combo kept after taking a hit")
+	}
+}
+
+func TestBounty(t *testing.T) {
+	g := arena()
+	g.F[1].Gold = 20 // 20 ahead of a rival with 0
+	g.hit(0, 1)
+	if g.F[1].Gold != 18 || g.NCoins != 2 {
+		t.Fatalf("bounty hit left %d, %d coins", g.F[1].Gold, g.NCoins)
+	}
+	g.F[1].Shield = true
+	g.hit(0, 2) // 4, less 1 for the shield
+	if g.F[1].Gold != 15 {
+		t.Fatalf("shielded bounty hit left %d", g.F[1].Gold)
+	}
+	g.hit(0, 1) // 15 ahead still pays double
+	if g.F[1].Gold != 13 {
+		t.Fatalf("left %d", g.F[1].Gold)
+	}
+	g.hit(0, 1) // 13 ahead: back to 1
+	if g.F[1].Gold != 12 {
+		t.Fatalf("left %d", g.F[1].Gold)
+	}
+}
+
+// While one side leads by Bounty, new coins land in the trailing side's half.
+func TestSpawnFavoursTrailing(t *testing.T) {
+	for s := 0; s < 2; s++ {
+		g := New(uint32(10+s), Hunter, Hunter)
+		g.Coin = [Cells]byte{}
+		g.NCoins = 0
+		g.F[1-s].Gold = Bounty
+		for i := 0; i < 6; i++ {
+			g.spawnPair(false, 1)
+		}
+		if g.NCoins != 12 {
+			t.Fatalf("%d coins", g.NCoins)
+		}
+		for c := 0; c < Cells; c++ {
+			if g.Coin[c] == 0 {
+				continue
+			}
+			h := c%Size + c/Size
+			if s == 0 && h > Size-1 || s == 1 && h < Size-1 {
+				t.Fatalf("side %d trails but a coin fell on %d,%d", s, c%Size, c/Size)
+			}
+		}
+	}
+}

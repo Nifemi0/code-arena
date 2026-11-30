@@ -9,11 +9,12 @@
   const Speed = 420, Rad = 380, Melee = 1450, Long = 5000, Magnet = 4;
   const StartCoins = 15, MaxCoins = 22, CoinEvery = 30, RushEvery = 9, PowerEvery = 120, FirstPower = 80;
   const AttackCD = 8, BlockCD = 9, BlockT = 5, FeintT = 6, DodgeCD = 13;
+  const ComboGap = 20, ComboHits = 3, ComboStun = 6, Bounty = 15;
   const Decay = 500, KnockMul = 66, SubStep = 400;
   const Hunter = 0, Brawler = 1, Coward = 2, Trickster = 3, Reader = 4;
   const None = 0, Attack = 1, Block = 2, Special = 3, Dodge = 4;
   const Still = 16;
-  const SpecialCD = [42, 80, 34, 70, 38];
+  const SpecialCD = [40, 80, 40, 56, 40];
   const Empty = 0, Wall = 1, Pad = 2, Trap = 3;
   const Shield = 0, Double = 1, Recharge = 2;
   const arenaNames = ["Tavern", "Rooftop", "Scrapyard"];
@@ -43,7 +44,7 @@
   function fighter(cls, x, y, face) {
     return { Class: cls, X: x, Y: y, VX: 0, VY: 0, Gold: 0, Shield: false, Double: false,
       CD: 0, AtkCD: 0, BlockCD: 0, BlockT: 0, FeintT: 0, InvT: 0, DashT: 0, DashX: 0, DashY: 0,
-      StunT: 0, TrapT: 0, BoostT: 0, PadT: 0, SwingT: 0, DodgeCD: 0, Face: face, Cell: -1 };
+      StunT: 0, TrapT: 0, BoostT: 0, PadT: 0, SwingT: 0, DodgeCD: 0, Face: face, Cell: -1, Combo: 0, ComboT: 0 };
   }
 
   class Game {
@@ -92,15 +93,31 @@
       for (let i = 0; i < 2; i++) if (q(this.F[i].X, U) === x && q(this.F[i].Y, U) === y) return false;
       return true;
     }
-    spawnAt(c, power, val) {
-      const m = Cells - 1 - c;
+    spawnAt(c, power, val) { return this.place(c, Cells - 1 - c, power, val); }
+    place(c, m, power, val) {
       if (c === m || !this.free(c) || !this.free(m)) return false;
       if (power) { this.Power[c] = this.Power[m] = val + 1; this.NPower += 2; }
       else { this.Coin[c] = this.Coin[m] = val; this.NCoins += 2; }
       this.emit({ type: power ? "powerSpawn" : "coinSpawn", cells: [c, m], val });
       return true;
     }
-    spawnPair(power, val) { for (let i = 0; i < 40; i++) if (this.spawnAt(this.randCell(), power, val)) return; }
+    // a mirrored pair; while a fighter trails by Bounty, coins land in its half
+    spawnPair(power, val) {
+      const half = power ? -1 : this.trailingHalf();
+      for (let i = 0; i < 40; i++) {
+        const c = this.randCell();
+        if (half < 0) { if (this.spawnAt(c, power, val)) return; continue; }
+        let x = c % Size, y = q(c, Size);
+        if (x + y !== Size - 1 && (x + y < Size - 1) !== (half === 0)) { x = Size - 1 - x; y = Size - 1 - y; }
+        if (this.place(y * Size + x, x * Size + y, power, val)) return;
+      }
+    }
+    trailingHalf() {
+      const a = this.F[0], b = this.F[1];
+      let tr = a;
+      if (a.Gold - b.Gold >= Bounty) tr = b; else if (b.Gold - a.Gold < Bounty) return -1;
+      return q(tr.X, U) + q(tr.Y, U) < Size - 1 ? 0 : 1;
+    }
 
     step(move0, act0, move1, act1) {
       let t = this.T;
@@ -225,6 +242,40 @@
       this.emit({ type: "coin", s, cell, n: val, pulled });
     }
 
+    // hit: a landed blow knocks gold out of the rival onto the floor and counts towards a combo
+    hit(s, n) {
+      const t = this.T, me = this.F[s], o = this.F[1 - s];
+      o.Combo = 0;
+      if (t < me.ComboT) me.Combo++; else me.Combo = 1;
+      me.ComboT = t + ComboGap;
+      if (me.Combo >= ComboHits) { me.Combo = 0; o.StunT = imax(o.StunT, t + ComboStun); this.emit({ type: "combo", s }); }
+      const bounty = o.Gold - me.Gold >= Bounty;
+      if (bounty) n *= 2;
+      if (n > 0 && o.Shield) { n--; o.Shield = false; this.emit({ type: "shieldBreak", s: 1 - s }); }
+      if (n > o.Gold) n = o.Gold;
+      if (n <= 0) return;
+      o.Gold -= n;
+      const cells = this.drop(o, me, n);
+      this.emit({ type: "knockout", s, n, cells, bounty });
+    }
+    // drop scatters n coins round the victim, each on the free inner-ring square nearest the hitter
+    drop(victim, hitter, n) {
+      const cx = q(victim.X, U), cy = q(victim.Y, U), cells = [];
+      for (; n > 0; n--) {
+        let best = -1, bd = 0;
+        for (let k = 0; k < 24; k++) {
+          if (k === 8 && best >= 0) break;
+          const x = cx + ringX[k], y = cy + ringY[k];
+          if (x < 1 || y < 1 || x >= Size - 1 || y >= Size - 1 || !this.free(y * Size + x)) continue;
+          const dx = x * U + U / 2 - hitter.X, dy = y * U + U / 2 - hitter.Y, d = dx * dx + dy * dy;
+          if (best < 0 || d < bd) { best = y * Size + x; bd = d; }
+        }
+        if (best < 0) { hitter.Gold += n; break; }
+        this.Coin[best] = 1; this.NCoins++; cells.push(best);
+      }
+      return cells;
+    }
+
     steal(s, n) {
       const thief = this.F[s], victim = this.F[1 - s];
       if (n > 0 && victim.Shield) { n--; victim.Shield = false; this.emit({ type: "shieldBreak", s: 1 - s }); }
@@ -259,8 +310,8 @@
         if (!inReach) return;
         if (oBlocks) {
           this.emit({ type: "parry", s: 1 - s });
-          this.steal(1 - s, 1); me.StunT = t + 5; me.AtkCD = t + 9;
-        } else { this.steal(s, 1); knock(o, me, 3); }
+          me.Combo = 0; this.steal(1 - s, 1); me.StunT = t + 5; me.AtkCD = t + 9;
+        } else { this.hit(s, 1); knock(o, me, 3); }
       } else if (action === Block) {
         if (t < me.BlockCD) return;
         me.BlockCD = t + BlockCD; me.BlockT = t + BlockT;
@@ -281,12 +332,12 @@
         case Hunter: {
           const hit = dd <= Long * Long && !oSafe && this.clear(me, o);
           this.emit({ type: "beam", s, hit, x: o.X, y: o.Y });
-          if (hit) { this.steal(s, 1); knock(o, me, 2); }
+          if (hit) { this.hit(s, 1); knock(o, me, 2); o.StunT = imax(o.StunT, t + 5); }
           break;
         }
         case Brawler:
           if (dd <= (Melee + 150) * (Melee + 150) && !oSafe) {
-            this.steal(s, oBlocks ? 1 : 2); knock(o, me, 9); o.StunT = imax(o.StunT, t + 4);
+            this.hit(s, oBlocks ? 1 : 2); knock(o, me, 9); o.StunT = imax(o.StunT, t + 4);
             this.emit({ type: "haymaker", s, hit: true });
           } else {
             dash(me, o.X - me.X, o.Y - me.Y, 1400, 2, t);
@@ -300,12 +351,12 @@
             if (c >= 0) { dx = (c % Size) * U + U / 2 - me.X; dy = q(c, Size) * U + U / 2 - me.Y; }
             else { dx = me.X - o.X; dy = me.Y - o.Y; }
           }
-          dash(me, dx, dy, 4000, 3, t); me.InvT = t + 7;
+          dash(me, dx, dy, 4000, 3, t); me.InvT = t + 7; me.Shield = true;
           break;
         }
         case Trickster:
           me.FeintT = t + FeintT;
-          if (dd <= Melee * Melee && t >= o.SwingT && !oSafe) this.steal(s, 1);
+          if (dd <= Melee * Melee && t >= o.SwingT && !oSafe) this.hit(s, 1);
           break;
         case Reader: {
           let n = 0;
@@ -344,7 +395,7 @@
           case "S": {
             const hit = this.hits(me, o, e.B, dd, oSafe);
             if (e.B > 1) this.emit({ type: "beam", s, hit, x: o.X, y: o.Y });
-            if (hit) this.steal(s, oBlocks ? e.A - 1 : e.A);
+            if (hit) this.hit(s, oBlocks ? e.A - 1 : e.A);
             break;
           }
           case "P": {
@@ -398,6 +449,8 @@
     }
   }
 
+  const ringX = [1, 1, 0, -1, -1, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1, 0, 1];
+  const ringY = [0, 1, 1, 1, 0, -1, -1, -1, -2, -1, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2];
   function knock(t, from, power) {
     const dx = t.X - from.X, dy = t.Y - from.Y;
     let l = isqrt(dx * dx + dy * dy); if (l === 0) l = 1;
@@ -430,9 +483,9 @@
   // ---------- house bots (brawl/bot.gno) ----------
   const Easy = 0, Normal = 1, Hard = 2;
   const botLevels = [
-    { think: 6, idle: 300, fight: 0, reach: 4 },
-    { think: 3, idle: 80, fight: 600, reach: 6 },
-    { think: 2, idle: 0, fight: 200, reach: 8 },
+    { think: 4, idle: 30, fight: 600, reach: 8, guard: 0 },
+    { think: 3, idle: 80, fight: 900, reach: 8, guard: 150 },
+    { think: 2, idle: 0, fight: 200, reach: 8, guard: 250 },
   ];
   const BotClass = [[Coward, Trickster, Reader], [Hunter, Brawler, Reader], [Brawler, Hunter, Trickster]];
   function toward(dx, dy) {
@@ -465,6 +518,16 @@
     }
     return best;
   }
+  // gold on the fighter's square or one of the 8 round it, or -1
+  function looseCoin(g, me) {
+    const cx = q(me.X, U), cy = q(me.Y, U);
+    if (g.Coin[cy * Size + cx] !== 0) return cy * Size + cx;
+    for (let k = 0; k < 8; k++) {
+      const x = cx + ringX[k], y = cy + ringY[k];
+      if (x >= 0 && y >= 0 && x < Size && y < Size && g.Coin[y * Size + x] !== 0) return y * Size + x;
+    }
+    return -1;
+  }
   class Bot {
     constructor(level, seed) {
       this.Level = level; this.rng = (Math.imul(seed >>> 0, 2654435761 | 0) + 1) >>> 0;
@@ -481,9 +544,11 @@
         else {
           let tx = o.X, ty = o.Y;
           const ex = o.X - me.X, ey = o.Y - me.Y, od = ex * ex + ey * ey;
-          const chase = o.Gold > 0 && od < 2500 * 2500 && (o.Gold >= me.Gold || od < 1600 * 1600) && this.rand(1000) < lv.fight;
+          const loose = looseCoin(g, me); // gold right next to it comes first
+          const chase = loose < 0 && o.Gold > 0 && od < 2500 * 2500 && (o.Gold >= me.Gold || od < 1600 * 1600) && this.rand(1000) < lv.fight;
           if (!chase) {
-            if (g.Coin[jackCell] === 3) this.target = jackCell;
+            if (loose >= 0) this.target = loose;
+            else if (g.Coin[jackCell] === 3) this.target = jackCell;
             else if (this.target < 0 || g.Coin[this.target] === 0 || this.rescan <= 0) { this.target = ringCoin(g, me, lv.reach); this.rescan = 10; }
             this.rescan--;
             if (this.target >= 0) { tx = (this.target % Size) * U + U / 2; ty = q(this.target, Size) * U + U / 2; }
@@ -502,6 +567,7 @@
         const t = g.T, ex = me.X - o.X, ey = me.Y - o.Y, dd = ex * ex + ey * ey;
         if (think && t >= me.CD && this.pays(g, me, o, dd)) act = Special;
         else if (dd <= Melee * Melee && o.Gold > 0 && t >= me.AtkCD) act = Attack;
+        else if (lv.guard > 0 && dd <= Melee * Melee && t >= o.AtkCD && t >= me.BlockCD && me.Gold > 0 && this.rand(1000) < lv.guard) act = Block;
       }
       return [this.dir, act];
     }
@@ -692,11 +758,180 @@
     return [g.F[0].Gold, g.F[1].Gold];
   }
 
+  // ---------- smart plans (brawl/plan.gno) ----------
+  // A side's moves as plain text, run tick by tick against the live match.
+  // See plan.gno for the words. parsePlan returns { plan } or { error }.
+  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60;
+  const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8;
+  const planDirs = { E: 0, SE: 2, S: 4, SW: 6, W: 8, NW: 10, N: 12, NE: 14 };
+  const planButtons = { attack: Attack, block: Block, special: Special, dodge: Dodge };
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const planSpace = (c) => c === " " || c === "\t" || c === "\r" || c === "," || c === "(" || c === ")";
+  function planFields(s) {
+    const f = [];
+    let w = -1;
+    for (let i = 0; i <= s.length; i++) {
+      if (i < s.length && !planSpace(s[i]) && s[i] !== ":") { if (w < 0) w = i; continue; }
+      if (w >= 0) { f.push(s.slice(w, i)); w = -1; }
+      if (i < s.length && s[i] === ":") f.push(":");
+    }
+    return f;
+  }
+  function planTrim(s) {
+    let a = 0, b = s.length;
+    const sp = (c) => c === " " || c === "\t" || c === "\r";
+    while (a < b && sp(s[a])) a++;
+    while (b > a && sp(s[b - 1])) b--;
+    return s.slice(a, b);
+  }
+  function planNum(s) {
+    if (s.length === 0 || s.length > 3) return -1;
+    let v = 0;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c < 48 || c > 57) return -1; v = v * 10 + c - 48; }
+    return v;
+  }
+  function planTicks(s) { const n = planNum(s); return n < 1 || n > PlanTicks ? [0, "ticks must be 1 to " + PlanTicks] : [n, ""]; }
+  function planNear(s) {
+    const dot = s.lastIndexOf(".");
+    let whole = s, tenth = "";
+    if (dot >= 0) { whole = s.slice(0, dot); tenth = s.slice(dot + 1); if (tenth.length !== 1) return -1; }
+    const w = planNum(whole);
+    if (w < 0 || whole.length > 2) return -1;
+    let d = w * U;
+    if (tenth !== "") { const v = planNum(tenth); if (v < 0) return -1; d += v * 100; }
+    return d < 100 || d > Size * U ? -1 : d;
+  }
+  function parseStep(f) {
+    const word = f[0].toLowerCase();
+    if (own(planButtons, word)) {
+      if (f.length !== 1) return [null, "a button takes no number"];
+      return [{ kind: stepButton, n: 1, act: planButtons[word] }, ""];
+    }
+    let st, err = "", n;
+    switch (word) {
+      case "run": {
+        if (f.length !== 3) return [null, "use run <dir> <ticks>"];
+        const up = f[1].toUpperCase();
+        const d = own(planDirs, up) ? planDirs[up] : planNum(f[1]);
+        if (!own(planDirs, up) && (d < 0 || d > 15)) return [null, "direction is N, NE, E, SE, S, SW, W, NW or 0-15"];
+        [n, err] = planTicks(f[2]);
+        st = { kind: stepRun, dir: d, n };
+        break;
+      }
+      case "wait": case "collect": case "chase": case "flee": case "auto":
+        if (f.length !== 2) return [null, "use " + word + " <ticks>"];
+        [n, err] = planTicks(f[1]);
+        st = { kind: { wait: stepWait, collect: stepCollect, chase: stepChase, flee: stepFlee, auto: stepAuto }[word], n };
+        break;
+      case "goto": {
+        if (f.length !== 3 && f.length !== 4) return [null, "use goto <x>,<y> [ticks]"];
+        const x = planNum(f[1]), y = planNum(f[2]);
+        if (x < 0 || x >= Size || y < 0 || y >= Size) return [null, "squares are 0 to 14"];
+        st = { kind: stepGoto, x, y, n: GotoTicks };
+        if (f.length === 4) { [n, err] = planTicks(f[3]); st.n = n; }
+        break;
+      }
+      case "if": {
+        if (f.length === 5 && f[3] === ":") f = [f[0], f[1], f[2], f[4]];
+        if (f.length !== 4 || f[1].toLowerCase() !== "near") return [null, "use if near <squares>: <button>"];
+        const d = planNear(f[2]);
+        if (d < 0) return [null, "distance is 0.1 to 15 squares"];
+        const b = f[3].toLowerCase();
+        if (!own(planButtons, b)) return [null, "button is attack, block, special or dodge"];
+        st = { kind: stepIfNear, n: 1, near: d, act: planButtons[b] };
+        break;
+      }
+      default: return [null, "unknown word \"" + f[0] + "\""];
+    }
+    return [st, err];
+  }
+  class Plan {
+    constructor(steps) {
+      this.steps = steps; this.i = 0; this.on = false; this.left = 0; this.dir = Still; this.target = -1; this.look = 0;
+      this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.hold = 0; this.slide = 0; this.bot = null;
+    }
+    get done() { return this.i >= this.steps.length; }
+    // next returns [move, act] for side s this tick; call it once per tick
+    next(g, s) {
+      const me = g.F[s], o = g.F[1 - s];
+      let move = Still, act = None;
+      while (this.i < this.steps.length) {
+        const st = this.steps[this.i];
+        if (!this.on) { this.on = true; this.left = st.n; this.target = -1; this.look = 0; this.hold = 0; this.stuck = 0; }
+        if (st.kind === stepGoto && this.arrived(g, me, st)) { this.i++; this.on = false; continue; }
+        switch (st.kind) {
+          case stepRun: this.dir = st.dir; break;
+          case stepWait: this.dir = Still; break;
+          case stepButton: act = st.act; break;
+          case stepIfNear: { const dx = o.X - me.X, dy = o.Y - me.Y; if (dx * dx + dy * dy <= st.near * st.near) act = st.act; break; }
+          case stepGoto: this.steer(st.x * U + U / 2 - me.X, st.y * U + U / 2 - me.Y); break;
+          case stepChase: this.steer(o.X - me.X, o.Y - me.Y); break;
+          case stepFlee: this.steer(me.X - o.X, me.Y - o.Y); break;
+          case stepCollect:
+            if ((this.target < 0 || g.Coin[this.target] === 0) && g.T >= this.look) {
+              this.target = ringCoin(g, me, Size - 1);
+              if (this.target < 0) this.look = g.T + 5;
+            }
+            if (this.target >= 0 && g.Coin[this.target] !== 0) this.steer((this.target % Size) * U + U / 2 - me.X, q(this.target, Size) * U + U / 2 - me.Y);
+            else this.dir = Still;
+            break;
+          case stepAuto:
+            if (!this.bot) this.bot = new Bot(Normal, (Math.imul(g.Seed, 31) + s + 3) >>> 0);
+            [this.dir, act] = this.bot.act(g, s);
+            break;
+        }
+        move = this.dir;
+        if (--this.left <= 0) { this.i++; this.on = false; }
+        break;
+      }
+      if (move !== Still && abs(me.X - this.lastX) + abs(me.Y - this.lastY) < 60) this.stuck++; else this.stuck = 0;
+      this.lastX = me.X; this.lastY = me.Y;
+      return [move, act];
+    }
+    arrived(g, me, st) {
+      const x = q(me.X, U), y = q(me.Y, U);
+      if (x === st.x && y === st.y) return true;
+      return g.Floor[st.y * Size + st.x] === Wall && abs(x - st.x) <= 1 && abs(y - st.y) <= 1;
+    }
+    steer(dx, dy) {
+      if (this.hold > 0) {
+        if (this.stuck <= 2) { this.hold--; this.dir = this.slide; return; }
+        this.turn = 1 - this.turn; this.hold = 0;
+      }
+      let d = toward(dx, dy);
+      if (this.stuck > 2 && d !== Still) {
+        d = this.turn === 0 ? (d + 4) % 16 : (d + 12) % 16;
+        this.slide = d; this.hold = 3; this.stuck = 0;
+      }
+      this.dir = d;
+    }
+  }
+  function parsePlan(text) {
+    if (typeof text !== "string") return { error: "plan: text" };
+    if (text.length > MaxPlan) return { error: "plan: at most " + MaxPlan + " characters" };
+    for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) >= 128) return { error: "plan: plain ASCII only" };
+    const steps = [];
+    let start = 0, num = 0;
+    for (let i = 0; i <= text.length; i++) {
+      if (i < text.length && text[i] !== ";" && text[i] !== "\n") continue;
+      const step = text.slice(start, i);
+      start = i + 1;
+      const f = planFields(step);
+      if (f.length === 0) continue;
+      num++;
+      const [st, err] = parseStep(f);
+      if (err) return { error: "step " + num + " \"" + planTrim(step) + "\": " + err };
+      steps.push(st);
+    }
+    return { plan: new Plan(steps) };
+  }
+
   root.Rules = { Game, Bot, versus, botLevels, BotClass, Easy, Normal, Hard, duel, encode, decode, dirOf, isqrt, arenaNames, layouts, dirX, dirY,
     U, Size, SizeU, Cells, Mid, TPS, Ticks, RushTicks, Rad, Melee, Long, Magnet, SpecialCD,
     Empty, Wall, Pad, Trap, Shield, Double, Recharge, Still,
     None, Attack, Block, Special, Dodge, Hunter, Brawler, Coward, Trickster, Reader,
     parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
     parseProfile, mustProfile, profileString, ProfileBot, versusProfile, specialPays, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
-    MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway };
+    MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway,
+    parsePlan, Plan, MaxPlan, PlanTicks, GotoTicks, ComboGap, ComboHits, ComboStun, Bounty };
 })(typeof window !== "undefined" ? window : globalThis);

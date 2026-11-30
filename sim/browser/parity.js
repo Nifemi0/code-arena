@@ -118,3 +118,44 @@ for (const s of profileChecks) {
 for (let i = 0; i < 14; i++) po += pfp(i * 17 + 4, i % 5, ps[i % ps.length], gen(500 + i)) + " ";
 const [pa, pb] = R.versusProfile(9, 2, R.profileString(ps[0]), gen(600));
 console.log("PROFILEBOT " + po + pa + "-" + pb);
+// smart plans: same list and rounds as TestParityPlans in parity_test.gno
+const planChecks = [
+  "collect 120; chase 60; if near 1.4: attack; auto 60",
+  "run NE 20; goto 7,7; collect 100; if near 5: special; flee 30",
+  "chase 40; attack; block; special; dodge; wait 5; chase 40; if near 2 attack",
+  "auto 300",
+  "goto (12,2) 80; goto 2, 12; collect 300",
+  "RUN se 10\nWAIT 3\nCollect 50;if NEAR 3.5 : Special",
+  "flee 100; run 5 20; collect 120",
+  "",
+  "chase 30; if near 1.4: attack; chase 10; if near 1.4: attack; chase 10; if near 1.4: attack; collect 200",
+  "goto 0,14; goto 14,0; goto 7,3; dodge; collect 150",
+  "run N", "run X 5", "run 16 5", "wait 0", "wait 301", "attack 3", "goto 15,3", "goto 3", "if far 2: attack",
+  "if near 0: attack", "if near 1.45: attack", "if near 2: jump", "fly 3", "collect", "chase -3", "run N 5 ; ; dance",
+  "caf\u00e9 3", "if near 2:", "goto 3,4 0",
+  "wait 1;".repeat(72),
+];
+function plfp(seed, ca, cb, pa, pb, i) {
+  const g = new R.Game(seed, ca, cb);
+  g.End = 240;
+  const a = R.parsePlan(pa).plan, b = i % 2 === 0 ? R.parsePlan(pb).plan : null, bot = b ? null : new R.Bot(i % 3, seed);
+  let h = 0;
+  while (!g.over) {
+    const [m0, a0] = a.next(g, 0);
+    const [m1, a1] = b ? b.next(g, 1) : bot.act(g, 1);
+    g.step(m0, a0, m1, a1);
+    for (const f of g.F) h = (Math.imul(h, 31) + ((f.X + 7 * f.Y + 13 * f.Gold + 17 * f.StunT + 19 * m0 + 23 * a0) >>> 0)) >>> 0;
+    h = (Math.imul(h, 31) + g.NCoins) >>> 0;
+  }
+  return g.F[0].Gold + "-" + g.F[1].Gold + ":" + (a.done ? 1 : 0) + ":" + h;
+}
+let pl = "";
+const okPlans = [];
+for (const s of planChecks) {
+  const { error } = R.parsePlan(s);
+  if (error) { pl += "[" + error + "] "; continue; }
+  okPlans.push(s);
+  pl += "ok ";
+}
+for (let i = 0; i < 16; i++) pl += plfp(i * 19 + 5, i % 5, (i * 2 + 1) % 5, okPlans[i % okPlans.length], okPlans[(i + 3) % okPlans.length], i) + " ";
+console.log("PLANS " + pl);

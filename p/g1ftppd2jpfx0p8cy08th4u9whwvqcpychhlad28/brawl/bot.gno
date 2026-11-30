@@ -16,12 +16,13 @@ type botLevel struct {
 	idle  int // per mille chance to stand still for a decision
 	fight int // per mille chance to go after the rival and use buttons
 	reach int // how far it looks for gold first, in squares
+	guard int // per mille chance, each tick, to block a rival in reach who can swing
 }
 
 var botLevels = [3]botLevel{
-	{think: 6, idle: 300, fight: 0, reach: 4},
-	{think: 3, idle: 80, fight: 600, reach: 6},
-	{think: 2, idle: 0, fight: 200, reach: 8},
+	{think: 4, idle: 30, fight: 600, reach: 8, guard: 0},
+	{think: 3, idle: 80, fight: 900, reach: 8, guard: 150},
+	{think: 2, idle: 0, fight: 200, reach: 8, guard: 250},
 }
 
 // BotClass is the class each level plays on each arena.
@@ -117,6 +118,22 @@ func (g *Game) ringCoin(me *Fighter, r int) int {
 	return best
 }
 
+// looseCoin finds gold on the fighter's square or one of the 8 round it (the
+// first in ringX order), or -1.
+func (g *Game) looseCoin(me *Fighter) int {
+	cx, cy := me.X/U, me.Y/U
+	if c := cy*Size + cx; g.Coin[c] != 0 {
+		return c
+	}
+	for k := 0; k < 8; k++ {
+		x, y := cx+ringX[k], cy+ringY[k]
+		if x >= 0 && y >= 0 && x < Size && y < Size && g.Coin[y*Size+x] != 0 {
+			return y*Size + x
+		}
+	}
+	return -1
+}
+
 // Act decides the bot's move and button for this tick, as side s.
 func (b *Bot) Act(g *Game, s int) (int, int) {
 	lv := botLevels[b.Level]
@@ -132,9 +149,12 @@ func (b *Bot) Act(g *Game, s int) (int, int) {
 			tx, ty := o.X, o.Y
 			ex, ey := o.X-me.X, o.Y-me.Y
 			od := ex*ex + ey*ey
-			chase := o.Gold > 0 && od < 2500*2500 && (o.Gold >= me.Gold || od < 1600*1600) && b.rand(1000) < lv.fight
+			loose := g.looseCoin(me) // gold right next to it (knocked loose, say) comes first
+			chase := loose < 0 && o.Gold > 0 && od < 2500*2500 && (o.Gold >= me.Gold || od < 1600*1600) && b.rand(1000) < lv.fight
 			if !chase {
-				if g.Coin[Mid*Size+Mid] == 3 {
+				if loose >= 0 {
+					b.target = loose
+				} else if g.Coin[Mid*Size+Mid] == 3 {
 					b.target = Mid*Size + Mid // the jackpot is worth the trip
 				} else if b.target < 0 || g.Coin[b.target] == 0 || b.rescan <= 0 {
 					b.target = g.ringCoin(me, lv.reach)
@@ -173,6 +193,8 @@ func (b *Bot) Act(g *Game, s int) (int, int) {
 			act = Special
 		} else if dd <= Melee*Melee && o.Gold > 0 && t >= me.AtkCD {
 			act = Attack
+		} else if lv.guard > 0 && dd <= Melee*Melee && t >= o.AtkCD && t >= me.BlockCD && me.Gold > 0 && b.rand(1000) < lv.guard {
+			act = Block
 		}
 	}
 	return b.dir, act

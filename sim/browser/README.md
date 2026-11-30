@@ -21,3 +21,9 @@ played in the browser gives the same score when the chain replays it.
   `docs/MOVES.md`):
 
       node sim/browser/recipes.js web/public/play/rules.js 500
+- `parity.js` also prints `PLANS` for smart plans (`plan.gno`): every plan
+  word and error, and 16 rounds driven by plans.
+- `classes.js` plays the scripted players with each class against the three
+  house bots (see `docs/BRAWL_V2.md`):
+
+      node sim/browser/classes.js web/public/play/rules.js sim/browser/players.js [seeds]
