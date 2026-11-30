@@ -80,3 +80,81 @@ func TestBotParity(t *testing.T) {
 	}
 	t.Logf("BOTPARITY %s", out)
 }
+
+// Move recipes: the browser must accept and refuse the same recipes, cost
+// them the same, and play matches with them the same.
+var recipeChecks = []string{
+	"Blink Thief/84/D82S11", "Haymaker/150/S21K91T41", "Sniper/54/S15K25", "Magnet/40/P24",
+	"Turtle/147/H00I90", "Bully/90/D41T53K94", "Grab Dash/33/P11D62", "Flee/36/D83",
+	"A/32/S11", "Rush-in/50/D71I30", "O'Hare/150/S22P13T21", "Z/200/P35", "Pick/20/P11",
+	"A/20/S11", "A/31/S11", "Sniper/53/S15K25", "", "x", "A/20/", "A/020/S11", "A/19/H00", "A/201/H00", " A/20/H00", "A /20/H00", "A/20/H01",
+	"A/20/S11S11", "A/20/Q11", "A/20/S1", "A/99/S11H00I90K11", "A|B/20/H00", "A/30/S12H00",
+	"Thief Lord/200/S35", "ABCDEFGHIJKLMNOPQ/20/H00", "A/20/D80", "A/20/D90", "A/20/S01", "A/20/S16",
+	"A/20/I91", "A/20/T05", "A/20/K95", "A/2x/H00", "A/20/H00/", "A/20/h00",
+}
+
+func recipeLine() string {
+	out := ""
+	for _, s := range recipeChecks {
+		r, err := ParseRecipe(s)
+		if err != nil {
+			out += "x "
+			continue
+		}
+		out += r.String() + "=" + strconv.Itoa(r.Cost()) + " "
+	}
+	return out
+}
+
+func validRecipes() []*Recipe {
+	rs := []*Recipe{}
+	for _, s := range recipeChecks {
+		if r, err := ParseRecipe(s); err == nil {
+			rs = append(rs, r)
+		}
+	}
+	return rs
+}
+
+func moveFingerprint(seed uint32, ca, cb int, inA, inB string, mirror bool, ra, rb *Recipe) string {
+	g := New(seed, ca, cb)
+	g.Equip(0, ra)
+	g.Equip(1, rb)
+	var h uint32
+	for t := 0; t < Ticks; t++ {
+		m0, a0 := in(inA, t)
+		m1, a1 := in(inB, t)
+		if mirror && m1 != Still {
+			m1 = (m1 + 8) % 16
+		}
+		g.Step(m0, a0, m1, a1)
+		for s := 0; s < 2; s++ {
+			f := g.F[s]
+			h = h*31 + uint32(f.X+7*f.Y+13*f.Gold+17*f.StunT+19*f.InvT)
+		}
+		h = h*31 + uint32(g.NCoins+5*g.NPower)
+	}
+	return strconv.Itoa(g.F[0].Gold) + "-" + strconv.Itoa(g.F[1].Gold) + ":" + strconv.FormatUint(uint64(h), 10)
+}
+
+func TestParityMoves(t *testing.T) {
+	t.Logf("RECIPES %s", recipeLine())
+	rs := validRecipes()
+	n := len(rs)
+	out := ""
+	for i := 0; i < 22; i++ {
+		ra, rb := rs[i%n], rs[(i*3+1)%n]
+		if i%4 == 0 {
+			rb = nil
+		}
+		out += moveFingerprint(uint32(i*11+3), i%5, (i*2+3)%5, gen(uint32(300+2*i)), gen(uint32(301+2*i)), i%2 == 1, ra, rb) + " "
+	}
+	t.Logf("MOVES %s", out)
+	bo := ""
+	for i := 0; i < 11; i++ {
+		inA := gen(uint32(400 + i))
+		a, b := VersusMove(uint32(i*13+2), i%5, i%3, inA, rs[i%n].String())
+		bo += strconv.Itoa(a) + "-" + strconv.Itoa(b) + " "
+	}
+	t.Logf("MOVEBOT %s", bo)
+}

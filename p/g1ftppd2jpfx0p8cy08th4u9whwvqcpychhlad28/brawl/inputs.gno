@@ -24,18 +24,19 @@ func Encode(move, act int) byte { return alphabet[move+17*act] }
 // each one ended with. Short inputs mean standing still for the rest; a bad
 // character panics.
 func Play(seed uint32, classA, classB int, inA, inB string) (int, int) {
-	return play(seed, classA, classB, inA, inB, false)
+	return play(seed, classA, classB, inA, inB, false, nil, nil)
 }
 
 // Duel is Play for a ghost: every run is recorded from A's corner, so B's
 // inputs (an earlier run) are turned round to play from the far corner. The
 // floor is mirrored through the middle, so the ghost sees the same arena.
 func Duel(seed uint32, classA, classB int, inA, inB string) (int, int) {
-	return play(seed, classA, classB, inA, inB, true)
+	return play(seed, classA, classB, inA, inB, true, nil, nil)
 }
 
-func play(seed uint32, classA, classB int, inA, inB string, mirrorB bool) (int, int) {
+func play(seed uint32, classA, classB int, inA, inB string, mirrorB bool, moveA, moveB *Recipe) (int, int) {
 	g := New(seed, classA, classB)
+	g.Move[0], g.Move[1] = moveA, moveB
 	if len(inA) > Ticks || len(inB) > Ticks {
 		panic("brawl: inputs longer than a match")
 	}
