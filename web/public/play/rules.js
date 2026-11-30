@@ -505,16 +505,100 @@
       }
       return [this.dir, act];
     }
-    pays(g, me, o, dd) {
-      switch (me.Class) {
-        case Hunter: return dd <= Long * Long && o.Gold > 0 && g.clear(me, o);
-        case Brawler: case Trickster: return dd <= Melee * Melee && o.Gold > 0;
-        case Coward: return dd < 2000 * 2000 && me.Gold > 0 && this.dir !== Still;
-        case Reader: return this.target >= 0 && g.Coin[this.target] !== 0 &&
-          abs((this.target % Size) * U + U / 2 - me.X) <= Magnet * U && abs(q(this.target, Size) * U + U / 2 - me.Y) <= Magnet * U;
-      }
-      return false;
+    pays(g, me, o, dd) { return specialPays(g, me, o, dd, this.dir, this.target); }
+  }
+  function specialPays(g, me, o, dd, dir, target) {
+    switch (me.Class) {
+      case Hunter: return dd <= Long * Long && o.Gold > 0 && g.clear(me, o);
+      case Brawler: case Trickster: return dd <= Melee * Melee && o.Gold > 0;
+      case Coward: return dd < 2000 * 2000 && me.Gold > 0 && dir !== Still;
+      case Reader: return target >= 0 && g.Coin[target] !== 0 &&
+        abs((target % Size) * U + U / 2 - me.X) <= Magnet * U && abs(q(target, Size) * U + U / 2 - me.Y) <= Magnet * U;
     }
+    return false;
+  }
+
+  // ---------- bot profiles (brawl/profile.gno) ----------
+  // A bot as 11 letter-digit traits, e.g. "c1t3i1f6j8r6a7b2s5d4k0".
+  const ProfileLen = 22, profileKeys = "ctifjrabsdk";
+  const profileFields = ["Class", "Think", "Idle", "Chase", "Jackpot", "Reach", "Attack", "Block", "Special", "Dodge", "Keep"];
+  const profileLo = [0, 3, 0, 0, 0, 1, 0, 0, 0, 0, 0], profileHi = [4, 9, 9, 9, 9, 8, 9, 9, 9, 9, 5];
+  // parseProfile returns { p } or { err }: the same profiles the chain accepts.
+  function parseProfile(s) {
+    if (typeof s !== "string" || s.length !== ProfileLen) return { err: "profile: 11 letter-digit pairs, like c1t3i1f6j8r6a7b2s5d4k0" };
+    const p = {};
+    for (let i = 0; i < 11; i++) {
+      if (s[2 * i] !== profileKeys[i]) return { err: "profile: expected " + profileKeys[i] + " at " + (2 * i + 1) };
+      const v = s.charCodeAt(2 * i + 1) - 48;
+      if (!(v >= profileLo[i] && v <= profileHi[i])) return { err: "profile: " + profileKeys[i] + " is " + profileLo[i] + " to " + profileHi[i] };
+      p[profileFields[i]] = v;
+    }
+    return { p };
+  }
+  function mustProfile(s) {
+    const { p, err } = parseProfile(s);
+    if (err) throw new Error(err);
+    return p;
+  }
+  const profileString = (p) => profileFields.map((f, i) => profileKeys[i] + p[f]).join("");
+  class ProfileBot {
+    constructor(p, seed) {
+      this.P = Object.assign({}, p); this.rng = (Math.imul(seed >>> 0, 2654435761 | 0) + 7) >>> 0;
+      this.wait = 0; this.dir = Still; this.target = -1; this.rescan = 0; this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.gold = 0;
+    }
+    rand(n) { this.rng = (Math.imul(this.rng, 1103515245) + 12345) >>> 0; return (this.rng >>> 8) % n; }
+    act(g, s) {
+      const p = this.P, me = g.F[s], o = g.F[1 - s];
+      const ex = o.X - me.X, ey = o.Y - me.Y, od = ex * ex + ey * ey;
+      const think = this.wait === 0;
+      if (!think) this.wait--;
+      else {
+        this.wait = p.Think - 1;
+        if (this.rand(1000) < p.Idle * 50) this.dir = Still;
+        else {
+          const kr = p.Keep * U;
+          if (me.Gold > o.Gold && od < kr * kr) this.dir = toward(-ex, -ey);
+          else {
+            let tx = o.X, ty = o.Y;
+            if (!(o.Gold > 0 && od < 3000 * 3000 && this.rand(1000) < p.Chase * 111)) {
+              if (g.Coin[jackCell] === 3 && this.rand(1000) < p.Jackpot * 111) this.target = jackCell;
+              else if (this.rescan <= 0 || this.target >= 0 && (g.Coin[this.target] === 0 || this.target === jackCell)) {
+                this.target = ringCoin(g, me, p.Reach); this.rescan = this.target < 0 ? 3 : 10;
+              }
+              this.rescan--;
+              if (this.target >= 0) { tx = (this.target % Size) * U + U / 2; ty = q(this.target, Size) * U + U / 2; }
+            }
+            this.dir = toward(tx - me.X, ty - me.Y);
+          }
+          if (this.stuck > 2) {
+            this.dir = this.turn === 0 ? (this.dir + 4) % 16 : (this.dir + 12) % 16;
+            this.turn = 1 - this.turn; this.stuck = 0; this.wait = 3;
+          }
+        }
+      }
+      if (this.dir !== Still && abs(me.X - this.lastX) + abs(me.Y - this.lastY) < 60) this.stuck++; else this.stuck = 0;
+      this.lastX = me.X; this.lastY = me.Y;
+      const lost = me.Gold < this.gold;
+      this.gold = me.Gold;
+      const t = g.T, near = od <= Melee * Melee;
+      let act = None;
+      if (lost && t >= me.DodgeCD && this.rand(1000) < p.Dodge * 111) act = Dodge;
+      else if (think && t >= me.CD && specialPays(g, me, o, od, this.dir, this.target) && this.rand(1000) < p.Special * 111) act = Special;
+      else if (near && o.Gold > 0 && t >= me.AtkCD && this.rand(1000) < p.Attack * 111) act = Attack;
+      else if (near && t >= me.BlockCD && this.rand(1000) < p.Block * 111) act = Block;
+      return [this.dir, act];
+    }
+  }
+  // versusProfile is brawl.VersusProfile: a run against a profile bot.
+  function versusProfile(seed, classA, profile, inA) {
+    const p = mustProfile(profile), g = new Game(seed, classA, p.Class), b = new ProfileBot(p, seed);
+    for (let t = 0; t < Ticks; t++) {
+      let m0 = Still, a0 = None;
+      if (t < inA.length) [m0, a0] = decode(inA[t]);
+      const [m1, a1] = b.act(g, 1);
+      g.step(m0, a0, m1, a1);
+    }
+    return [g.F[0].Gold, g.F[1].Gold];
   }
   function versus(seed, classA, level, inA) {
     const g = new Game(seed, classA, BotClass[level][(seed >>> 0) % 3]), b = new Bot(level, seed);
@@ -613,5 +697,6 @@
     Empty, Wall, Pad, Trap, Shield, Double, Recharge, Still,
     None, Attack, Block, Special, Dodge, Hunter, Brawler, Coward, Trickster, Reader,
     parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
+    parseProfile, mustProfile, profileString, ProfileBot, versusProfile, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
     MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway };
 })(typeof window !== "undefined" ? window : globalThis);

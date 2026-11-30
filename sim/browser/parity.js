@@ -88,3 +88,33 @@ for (let i = 0; i < 11; i++) {
   mb += a + "-" + b + " ";
 }
 console.log("MOVEBOT " + mb);
+// bot profiles: same list and matches as TestParityProfiles in parity_test.gno
+const profileChecks = [
+  "c1t3i1f6j8r6a7b2s5d4k0", "c0t3i0f9j9r8a9b9s9d9k5", "c4t9i9f0j0r1a0b0s0d0k0", "c2t4i2f1j5r4a3b6s9d8k3",
+  "c3t3i0f7j2r8a9b1s7d2k1", "c0t5i4f3j9r3a5b5s5d5k2", "c1t3i0f0j0r8a0b0s0d0k0",
+  "", "c5t3i1f6j8r6a7b2s5d4k0", "c1t1i1f6j8r6a7b2s5d4k0", "c1t2i1f6j8r6a7b2s5d4k0", "c1t3i1f6j8r9a7b2s5d4k0", "c1t3i1f6j8r0a7b2s5d4k0",
+  "c1t3i1f6j8r6a7b2s5d4k6", "c1t3i1f6j8r6a7b2s5d4k", "c1t3i1f6j8r6a7b2s5d4k00", "t3c1i1f6j8r6a7b2s5d4k0",
+  "C1t3i1f6j8r6a7b2s5d4k0", "c1t3i1f6j8r6a7b2s5d4kx", "c1t3i1f6j8r6a7b2s5d4k/", "c1t3 i1f6j8r6a7b2s5d4k0",
+];
+function pfp(seed, ca, p, inA) {
+  const g = new R.Game(seed, ca, p.Class), b = new R.ProfileBot(p, seed);
+  let h = 0;
+  for (let t = 0; t < R.Ticks; t++) {
+    const [m0, a0] = t < inA.length ? R.decode(inA[t]) : [R.Still, 0];
+    const [m1, a1] = b.act(g, 1);
+    g.step(m0, a0, m1, a1);
+    for (const f of g.F) h = (Math.imul(h, 31) + ((f.X + 7 * f.Y + 13 * f.Gold + 17 * f.StunT + 19 * f.InvT) >>> 0)) >>> 0;
+  }
+  return g.F[0].Gold + "-" + g.F[1].Gold + ":" + h;
+}
+let po = "";
+const ps = [];
+for (const s of profileChecks) {
+  const { p } = R.parseProfile(s);
+  if (!p) { po += "x "; continue; }
+  ps.push(p);
+  po += R.profileString(p) + " ";
+}
+for (let i = 0; i < 14; i++) po += pfp(i * 17 + 4, i % 5, ps[i % ps.length], gen(500 + i)) + " ";
+const [pa, pb] = R.versusProfile(9, 2, R.profileString(ps[0]), gen(600));
+console.log("PROFILEBOT " + po + pa + "-" + pb);
