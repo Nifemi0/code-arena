@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2"
 )
 
 var (
@@ -57,5 +57,5 @@ func main(cur realm) {
 
 // Output:
 // profile bot played alice's side: true
-// "gold":[16,29]}
-// straight: 16 29
+// "gold":[12,30]}
+// straight: 12 30

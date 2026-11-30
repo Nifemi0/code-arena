@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
 )
 
 // Plain-text plans. Agents can write a round's plan in words and turn it
@@ -77,20 +77,31 @@ func Compile(text string, max int) string {
 	return string(out)
 }
 
-// A runner plays a revealed plan tick by tick.
+// A runner plays a revealed plan tick by tick: either raw input characters
+// (keys:...) or a smart plan from the rules package (goto, collect, chase,
+// flee, if near, auto, and the keystroke words), which looks at the game
+// each tick.
 type runner struct {
-	keys string // input characters
+	keys string      // input characters
 	i    int
+	plan *rules.Plan // or a smart plan
 }
 
 func newRunner(plan string) *runner {
 	if strings.HasPrefix(plan, keysPrefix) {
 		return &runner{keys: plan[len(keysPrefix):]}
 	}
-	return &runner{keys: Compile(plan, MaxRoundTicks)}
+	p, err := rules.ParsePlan(plan)
+	if err != "" {
+		panic(err)
+	}
+	return &runner{plan: p}
 }
 
 func (p *runner) next(g *rules.Game, s int) (int, int) {
+	if p.plan != nil {
+		return p.plan.Next(g, s)
+	}
 	if p.i >= len(p.keys) {
 		return rules.Still, rules.None
 	}
@@ -110,7 +121,9 @@ func checkPlan(plan string, roundTicks int) {
 		}
 		return
 	}
-	Compile(plan, MaxRoundTicks) // panics with the bad step
+	if _, err := rules.ParsePlan(plan); err != "" {
+		panic(err)
+	}
 }
 
 func appendTicks(out []byte, dir int, n, step string) []byte {

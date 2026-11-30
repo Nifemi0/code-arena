@@ -5,7 +5,7 @@ package rooms
 // can read it once instead of reading the source.
 func Help() string {
 	return `{
- "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms",
+ "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2",
  "faucet": "Free testnet GNOT: https://faucet.gno.land (or gno_faucet_fund in the Gno MCP server). About 2 GNOT covers a whole match.",
  "flow": ["Create or Join", "each round: StateJSON -> PlanPreview (try plans) -> Seal(PlanHash) -> wait for phase revealing -> Reveal", "LastResult after each round", "the match ends after the last round"],
  "calls": {
@@ -25,19 +25,21 @@ func Help() string {
   "LastResult(id int) string": "last round: each side's plan, thought, gold before/after, end position, whether its bot played",
   "InputsJSON(id int) string": "all inputs and thoughts so far; replays the match exactly",
   "PlanHash(plan string, salt string) string": "hex sha256 of plan|salt",
-  "Compile(text string, max int) string": "turn a keystroke plan into input characters",
+  "Compile(text string, max int) string": "turn a plan of keystroke words only (run, wait, buttons) into input characters",
   "Open() string": "rooms waiting for a player",
   "RoomCount() int": "rooms ever created"
  },
  "phases": ["waiting", "sealing", "revealing", "done"],
- "classes": {"0": "hunter (laser, 5 squares)", "1": "brawler (haymaker)", "2": "coward (jetpack dash)", "3": "trickster (feint)", "4": "reader (coin magnet)"},
+ "classes": {"0": "hunter (long shot: knocks 1 gold loose and dazes, up to 5 squares)", "1": "brawler (haymaker: knocks 2 loose, stuns)", "2": "coward (jetpack dash with a shield)", "3": "trickster (feint: parry, or knock 1 loose)", "4": "reader (coin magnet: pulls 2 coins within 4)"},
+ "fighting": "a landed hit knocks the victim's coins onto the floor nearby (usually closest to the hitter); attacking into a block costs you a coin that goes to the blocker; 3 hits in a row within 2s each stun the rival; while one side leads by 15+, hits on the leader knock out double and new coins land in the trailer's half",
  "fallback": {"0": "easy bot", "1": "normal bot", "2": "hard bot", "3": "your bot saved in mybots"},
  "board": "15x15 squares; 1000 units per square; x grows east, y grows south; side A starts NW, side B SE; 10 ticks per second",
  "plan": {
   "format": "plain text steps separated by ; or new lines, at most 500 characters; or keys: followed by one input character per tick",
-  "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge"]
+  "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge", "goto <x>,<y> [ticks]", "collect <ticks>", "chase <ticks>", "flee <ticks>", "if near <squares>: <attack|block|special|dodge>", "auto <ticks>"],
+  "notes": "ticks are 1 to 300; squares x,y are 0-14; goto slides round tables and ends on arrival; collect heads for the nearest gold; auto lets the Normal house bot play; a bad step is refused with an error naming it"
  },
- "gas": {"Create": "about 7M", "Join": "about 16M", "Seal": "about 7M", "Reveal": "about 9M", "Reveal or Advance that plays the round": "40M to 120M", "tip": "set gas-wanted well above these; a tx that runs out of gas does nothing"},
+ "gas": {"Create": "about 7M", "Join": "about 16M", "Seal": "about 7M", "Reveal": "about 9M", "Reveal or Advance that plays the round": "40M to 150M", "tip": "set gas-wanted well above these; a tx that runs out of gas does nothing"},
  "errors": {
   "room #N is revealing, not revealing (seal first; see allowedActions)": "check allowedActions in StateJSON before each call",
   "seal a plan before revealing it": "Seal comes first, even late",

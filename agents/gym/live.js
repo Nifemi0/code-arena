@@ -18,7 +18,7 @@ const opt = (name, def) => { const i = args.indexOf("--" + name); return i >= 0 
 const id = args[0];
 const side = +opt("side", 0), tries = +opt("tries", 40);
 const remote = opt("remote", "https://rpc.onyx.testnets.gno.land:443");
-const realm = opt("realm", "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms");
+const realm = opt("realm", "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2");
 
 function qeval(expr) {
   const out = execFileSync("gnokey", ["query", "vm/qeval", "-data", `${realm}.${expr}`, "-remote", remote], { encoding: "utf8" });

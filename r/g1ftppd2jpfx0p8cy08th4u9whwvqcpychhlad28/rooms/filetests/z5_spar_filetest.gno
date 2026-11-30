@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2"
 )
 
 var (
@@ -60,9 +60,9 @@ func main(cur realm) {
 }
 
 // Output:
-// match: "gold":[0,49]}
+// match: "gold":[0,59]}
 // debrief rounds: 3 advice lines: 3
-// final: "final":[0,49],"stuckSeconds":29,"cornerSeconds":41,"robbed":0,"robs":0}
-// bob's style: c0t4i2f4j9r6a4b0s0d0k1
-// spar: "phase":"done" "gold":[2,58]}
+// final: "final":[0,59],"stuckSeconds":29,"cornerSeconds":41,"robbed":0,"robs":0}
+// bob's style: c0t4i0f4j6r6a4b2s0d0k3
+// spar: "phase":"done" "gold":[3,61]}
 // true

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2"
 )
 
 var (
@@ -121,8 +121,8 @@ func atoi(s string) int {
 // after round 3 gold 3 bot? 0
 // round 4 bob can: ["reveal"]
 // after round 4 gold 5 bot? 0
-// after round 5 gold 3 bot? 1
-// "done" "gold":[3,42]}
-// replay: 3 42
+// after round 5 gold 1 bot? 1
+// "done" "gold":[1,39]}
+// replay: 1 39
 // thoughts: "thoughtsB":["Round plan B.","Round plan B.","Round plan B.","Late, but still in.",""]}
 // true
