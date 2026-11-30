@@ -18,3 +18,14 @@ export function gnowebUrl(pkgPath: string, suffix = ""): string {
   return GNOWEB_URL + pkgPath.replace(/^[^/]+/, "") + suffix;
 }
 
+
+/** The brawler's realms: ranked scores (top 10) and live agent rooms. */
+export const BRAWL_PATH =
+  process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl";
+
+export const ROOMS_PATH =
+  process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms";
+
+export const FAUCET_URL = "https://faucet.gno.land";
+export const GITHUB_URL = "https://github.com/Nifemi0/code-arena";
+export const GAME_URL = "/play/index.html";

@@ -206,3 +206,401 @@ table.data tbody tr:hover {
     animation: none !important;
   }
 }
+
+/* ---------- tavern look (whole site) ---------- */
+body.tavern {
+  background-color: #0d0906;
+  background-image:
+    radial-gradient(1000px 600px at 12% -10%, rgba(255, 158, 64, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 95% 0%, rgba(255, 79, 163, 0.1), transparent 60%),
+    radial-gradient(800px 500px at 50% 115%, rgba(46, 230, 214, 0.08), transparent 60%),
+    linear-gradient(rgba(255, 220, 170, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 220, 170, 0.022) 1px, transparent 1px);
+  background-size: auto, auto, auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+  color: #fbf3e6;
+}
+
+/* keyboard users: a skip link and a clear focus ring everywhere */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #ffc53d;
+  color: #241400;
+  font-weight: 700;
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 12px;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffc53d;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+/* landing page */
+.hero-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* its own layer, always behind the words */
+  overflow: hidden;
+}
+.hero-stage iframe,
+.hero-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+.hero-stage img {
+  z-index: 0; /* a still of the arena shows while the live game loads */
+}
+.hero-stage iframe {
+  z-index: 1;
+  opacity: 0; /* faded in once the arena has been drawn (see HeroStage) */
+  transition: opacity 0.8s ease;
+}
+.hero-stage iframe.ready {
+  opacity: 1;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(13, 9, 6, 0.96) 0%, rgba(13, 9, 6, 0.82) 38%, rgba(13, 9, 6, 0.25) 75%, rgba(13, 9, 6, 0.55) 100%),
+    linear-gradient(0deg, #0d0906 0%, transparent 30%);
+}
+@media (max-width: 767px) {
+  .hero-shade {
+    background: linear-gradient(0deg, #0d0906 8%, rgba(13, 9, 6, 0.86) 45%, rgba(13, 9, 6, 0.45) 100%);
+  }
+}
+.headline {
+  background: linear-gradient(180deg, #fff6df 20%, #ffc53d 70%, #ff9a3c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #5a2a08) drop-shadow(0 0 40px rgba(255, 158, 64, 0.35));
+}
+.sign {
+  background: linear-gradient(180deg, #3a2214, #26160c);
+  border: 1px solid rgba(255, 197, 61, 0.25);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 230, 180, 0.08);
+  border-radius: 20px;
+}
+.lantern {
+  box-shadow: 0 0 0 1px rgba(255, 197, 61, 0.35), 0 0 50px -10px rgba(255, 170, 60, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage iframe {
+    display: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- fight night + tavern sign ---------- */
+.font-poster { font-family: var(--font-poster), Impact, sans-serif; letter-spacing: 0.005em; }
+.font-broadcast { font-family: var(--font-broadcast), var(--font-geist-sans), sans-serif; }
+.font-carved { font-family: var(--font-carved), Georgia, serif; }
+.font-sign { font-family: var(--font-sign), Georgia, serif; }
+
+/* the nav: a wooden plank hanging from two chains */
+.plank {
+  position: relative;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.09) 0 2px, transparent 2px 46px),
+    linear-gradient(180deg, #6a3e1c 0%, #4e2c12 55%, #3a200e 100%);
+  border: 2px solid rgba(196, 138, 58, 0.7);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 220, 160, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+.plank::before,
+.plank::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  width: 4px;
+  height: 40px;
+  background: repeating-linear-gradient(180deg, #a07a44 0 6px, #5a4224 6px 9px);
+  border-radius: 2px;
+}
+.plank::before { left: 22%; }
+.plank::after { right: 22%; }
+.plank-link {
+  color: #f6e6c8;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: background 0.15s, color 0.15s;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.plank-link:hover { background: rgba(0, 0, 0, 0.18); color: #fff3dc; }
+.plank-link[aria-current="page"] { background: rgba(0, 0, 0, 0.28); color: #ffd77a; }
+.carved {
+  color: #ffd77a;
+  text-shadow: 0 1px 0 #2a1406, 0 -1px 0 rgba(255, 240, 200, 0.25), 0 0 18px rgba(255, 190, 80, 0.35);
+}
+
+/* fight night */
+.ticker {
+  background: #ff4fa3;
+  color: #1a0010;
+}
+.ticker-track {
+  display: flex;
+  gap: 2.5rem;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+}
+@keyframes ticker { to { transform: translateX(-50%); } }
+.btn-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 10px;
+  font-family: var(--font-broadcast), sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.btn-ring:active { transform: translateY(2px); }
+.btn-ring-gold { background: #ffc53d; color: #1a0f00; box-shadow: 0 5px 0 #a77a12, 0 0 40px -8px rgba(255, 197, 61, 0.7); }
+.btn-ring-gold:hover { box-shadow: 0 5px 0 #a77a12, 0 0 50px -4px rgba(255, 197, 61, 0.9); }
+.btn-ring-cyan { color: #2ee6d6; border: 2px solid #2ee6d6; background: rgba(10, 8, 32, 0.55); }
+.btn-ring-cyan:hover { background: rgba(46, 230, 214, 0.12); }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+}
+
+/* fight-night header: keep the venue visible, darken only edges and the words' backdrop */
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 44% at 50% 52%, rgba(8, 6, 24, 0.55), transparent 75%),
+    radial-gradient(ellipse 80% 75% at 50% 45%, transparent 55%, rgba(5, 4, 15, 0.85) 100%),
+    linear-gradient(0deg, #0d0906 0%, transparent 22%),
+    linear-gradient(180deg, rgba(5, 4, 15, 0.6) 0%, transparent 18%);
+}
+
+/* simple header: only a soft shadow in the bottom-left corner, behind the words */
+.hero-quiet {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 0% 100%, rgba(0, 0, 0, 0.75), transparent 70%),
+    linear-gradient(0deg, #0d0906 0%, transparent 18%);
+}
+
+/* =====================================================================
+   Medieval tournament look (site-wide). Later rules win, so this block
+   restyles the shared classes used by every page.
+   ===================================================================== */
+:root {
+  --night: #0e0a08;
+  --iron: #1b1613;
+  --iron-2: #241d18;
+  --gold-trim: #d4a64a;
+  --gold-soft: rgba(212, 166, 74, 0.45);
+  --parchment: #efe2c4;
+  --crimson: #9e2228;
+  --crimson-dark: #6c1418;
+}
+body.tavern {
+  background-color: var(--night);
+  background-image:
+    radial-gradient(900px 520px at 50% -8%, rgba(212, 120, 40, 0.13), transparent 65%),
+    radial-gradient(700px 500px at 100% 40%, rgba(158, 34, 40, 0.08), transparent 60%);
+  color: var(--parchment);
+}
+.font-display {
+  font-family: var(--font-carved), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.headline {
+  font-family: var(--font-sign), Georgia, serif;
+  background: linear-gradient(180deg, #fff4d6 10%, #e9c06a 60%, #b8862e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #2a1406) drop-shadow(0 0 28px rgba(0, 0, 0, 0.6));
+}
+.kicker {
+  font-family: var(--font-carved), Georgia, serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gold-trim);
+}
+/* panels: dark iron with a thin double gold frame, like a heraldic plaque */
+.sign,
+.card {
+  background: linear-gradient(180deg, var(--iron-2), var(--iron));
+  border: 1px solid var(--gold-soft);
+  border-radius: 8px;
+  outline: 1px solid rgba(212, 166, 74, 0.14);
+  outline-offset: 4px;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+}
+.lantern {
+  box-shadow: 0 0 0 1px var(--gold-soft), 0 0 60px -14px rgba(212, 140, 50, 0.45);
+}
+/* buttons: a crimson banner with gold trim, and a gold-outlined second */
+.btn {
+  border-radius: 6px;
+  font-family: var(--font-carved), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.btn-gold {
+  background: linear-gradient(180deg, #b52a31, var(--crimson-dark));
+  color: #f7e7bd;
+  border: 1px solid var(--gold-trim);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 8px 22px -10px rgba(158, 34, 40, 0.9);
+}
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.btn-gold:active {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+.btn-ghost {
+  border: 1px solid var(--gold-soft);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--parchment);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(212, 166, 74, 0.1);
+  border-color: var(--gold-trim);
+}
+/* a small crossed-swords flourish under section titles */
+.flourish::after {
+  content: "";
+  display: block;
+  width: 120px;
+  height: 14px;
+  margin-top: 12px;
+  background:
+    linear-gradient(var(--gold-trim), var(--gold-trim)) left center / 46px 1px no-repeat,
+    linear-gradient(var(--gold-trim), var(--gold-trim)) right center / 46px 1px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a64a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M5 3l14 14M19 3L5 17M3 19l3-3M21 19l-3-3'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+.text-center .flourish::after,
+.flourish.center::after {
+  margin-left: auto;
+  margin-right: auto;
+}
+/* header: only a soft shadow behind the words, so the arena shows */
+.hero-quiet {
+  background:
+    radial-gradient(ellipse 72% 62% at 0% 100%, rgba(10, 6, 4, 0.82), transparent 72%),
+    linear-gradient(0deg, var(--night) 0%, transparent 20%);
+}
+
+/* ---------- the nav: a heraldic banner bar ---------- */
+.banner-bar {
+  background: linear-gradient(180deg, rgba(14, 10, 8, 0.94), rgba(14, 10, 8, 0.74));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(212, 166, 74, 0.55);
+}
+/* a second, fainter rule under the first, and a diamond under the crest */
+.banner-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 166, 74, 0.35) 20%, rgba(212, 166, 74, 0.35) 80%, transparent);
+  pointer-events: none;
+}
+.banner-bar::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--night);
+  border: 1px solid var(--gold-trim);
+  box-shadow: inset 0 0 0 2px var(--night), inset 0 0 0 6px var(--crimson);
+  z-index: 1;
+}
+@media (max-width: 767px) {
+  .banner-bar::before { display: none; }
+}
+.logo-word {
+  background: linear-gradient(180deg, #fff4d6 15%, #e2b860 70%, #b8862e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nav-link {
+  position: relative;
+  padding: 8px 14px;
+  font-family: var(--font-carved), Georgia, serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(239, 226, 196, 0.72);
+  transition: color 0.2s;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-trim), transparent);
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  color: var(--gold-trim);
+}
+.nav-link:hover::after,
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+.nav-gem {
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--gold-trim);
+  opacity: 0.55;
+}
+.btn-banner {
+  padding: 9px 18px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  padding-bottom: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::after { transition: none; }
+}

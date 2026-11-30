@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Code Arena · Gnome Tavern</title>
+<title>Code Arena · Tavern Brawl</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,6 +149,12 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
   .stick { width: 120px; height: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .banner.show { animation-duration: .01s; } .clock.low { animation: none; } .keeper { transition: none; } }
+/* attract mode: only the arena, nothing to click */
+html.attract #menu, html.attract #hud, html.attract #playPad, html.attract #watchPad, html.attract #end,
+html.attract #ticker, html.attract .keeper, html.attract #roomInfo, html.attract .bubble,
+html.attract .arrow, html.attract #banner { display: none !important; }
+html.attract #loading { display: none !important; }
+html.attract, html.attract body { background: transparent !important; }
 </style>
 
 <div id="stage"></div>
@@ -194,7 +200,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 
 <div class="overlay" id="menu" hidden>
   <div class="wrap">
-    <div class="sign"><div class="kicker">GNOME TAVERN</div><div class="logo">CODE<br>ARENA</div></div>
+    <div class="sign"><div class="kicker">TAVERN BRAWL</div><div class="logo">CODE<br>ARENA</div></div>
     <p class="sub">A one-minute bar fight for gold. Grab coins, rob your rival, land your special. The Gno.land chain replays every punch to check the score.</p>
     <div class="label">Pick your brawler</div>
     <div class="roster" id="roster"></div>
@@ -489,7 +495,7 @@ function dressTavern(root, half, flames) {
   // hanging lanterns
   for (const x of [-half * .7, -1, half * .5]) lantern(root, x, 4.8, back + 1.2, flames);
   for (const z of [-half * .1, half * .75]) lantern(root, side - 1.2, 4.8, z, flames);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), new THREE.MeshBasicMaterial({ map: signTex("GNOME TAVERN") }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), new THREE.MeshBasicMaterial({ map: signTex("CODE ARENA") }));
   sign.position.set(half * .6, 5, back + .25); root.add(sign);
 }
 function dressRoof(root, half, flames, smoke) {
@@ -499,7 +505,7 @@ function dressRoof(root, half, flames, smoke) {
   for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(MAT.smoke.clone()); s.position.set(cx, 6, cz); root.add(s); smoke.push({ s, x: cx, z: cz, age: i / 5 }); }
   const px = -(half + 1.8), pz = -(half + 1.8);
   block(root, MAT.iron, .14, 5, .14, px, 1, pz);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.5), new THREE.MeshBasicMaterial({ map: signTex("GNOME TAVERN", "ROOF ACCESS"), side: THREE.DoubleSide }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.5), new THREE.MeshBasicMaterial({ map: signTex("CODE ARENA", "ROOF ACCESS"), side: THREE.DoubleSide }));
   sign.position.set(px, 3.2, pz); sign.rotation.y = -Math.PI / 4; root.add(sign);
   lantern(root, half * .4, 2.2, -(half + 1.6), flames);
 }
@@ -1079,7 +1085,13 @@ function chainCheck() {
   return `<div class="chain ${ok ? "ok" : "bad"}">${ranked}${ok ? "\u2713" : "\u2717"} Replayed with the chain's rules: ${a} : ${b} (${ms} ms).${note}</div>`;
 }
 
+// attract mode (index.html?attract=1): bots brawl on a loop with no menu,
+// buttons or sound, for the website's header
+const ATTRACT = new URLSearchParams(location.search).has("attract");
+if (ATTRACT) document.documentElement.classList.add("attract");
+
 function finish() {
+  if (ATTRACT) { room = null; setTimeout(() => start("watch"), 1200); return; }
   if (!game) return;
   running = false;
   const w = game.winner();
@@ -1156,7 +1168,7 @@ const sfx = (() => {
   };
   return {
     unlock() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ctx && ctx.state === "suspended") ctx.resume(); },
-    play(name) { if (!on || !ctx || !SOUNDS[name]) return; try { SOUNDS[name](); } catch (e) {} },
+    play(name) { if (ATTRACT || !on || !ctx || !SOUNDS[name]) return; try { SOUNDS[name](); } catch (e) {} },
   };
 })();
 
@@ -1425,6 +1437,11 @@ Promise.all(CLASS.map((c) => new Promise((res) => loader.load(`img/${c.key}.webp
     resize(); renderMenu(); showMenu();
     const liveId = new URLSearchParams(location.search).get("room");
     if (liveId) startLive(+liveId);
+    else if (ATTRACT) {
+      start("watch");
+      // tell the website the arena is on screen, so it can fade the game in
+      setTimeout(() => { try { parent.postMessage({ codeArena: "attract-ready" }, location.origin); } catch (e) {} }, 700);
+    }
     requestAnimationFrame(frame);
   });
 </script>

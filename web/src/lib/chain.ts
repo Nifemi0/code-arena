@@ -66,3 +66,11 @@ function unquoteGo(s: string): string {
 export function goString(s: string): string {
   return JSON.stringify(s);
 }
+
+/** Evaluates an expression that returns an int, e.g. RoomCount(). */
+export async function qevalInt(pkgPath: string, expr: string): Promise<number> {
+  const out = await abciQuery("vm/qeval", `${pkgPath}.${expr}`);
+  const m = out.match(/^\((-?\d+) int\)/);
+  if (!m) throw new ChainError(`unexpected answer: ${out.slice(0, 120)}`);
+  return Number(m[1]);
+}
