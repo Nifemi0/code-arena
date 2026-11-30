@@ -40,17 +40,61 @@
 #moves .mv-note { color: var(--muted); font-size: 11px; line-height: 1.4; }
 #moves .mv-go { display: flex; gap: 8px; }
 #moves .mv-go button { flex: 1; }
-#moves .mv-go button:disabled { opacity: .45; cursor: default; }
+#moves .mv-go button:disabled, #moves .mv-pub button:disabled { opacity: .45; cursor: default; }
+#moves .mv-chain { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+#moves .mv-chain [data-l="list"] { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+#moves .mv-pub { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(0,0,0,.2); border-radius: 10px; padding: 6px 8px; }
+#moves .mv-pub small { display: block; color: var(--muted); font-size: 10px; }
+#moves .mv-pub button, #moves .mv-sm { flex: none; padding: 4px 10px; font-size: 12px; }
 @media (max-width: 560px) { #moves .mv-row { grid-template-columns: 1fr 1fr; } #moves .mv-row select { grid-column: 1 / -1; } }`;
 
   let equipped = "";
   try { equipped = localStorage.getItem("ca-move") || ""; } catch (e) {}
   if (equipped && R.parseRecipe(equipped).err) equipped = "";
+  // index.html?move=<recipe> equips that move: the website's "Try it" button
+  let fromLink = false;
+  try {
+    const m = new URLSearchParams(location.search).get("move");
+    if (m && !R.parseRecipe(m).err) { equipped = m; fromLink = true; localStorage.setItem("ca-move", m); }
+  } catch (e) {}
   const draft = { name: "Blink Thief", cd: 84, fx: [{ k: "D", a: 8, b: 2 }, { k: "S", a: 1, b: 1 }, { k: "", a: 1, b: 1 }] };
-  if (equipped) {
-    const r = R.mustRecipe(equipped);
+  function loadDraft(s) {
+    const r = R.mustRecipe(s);
     draft.name = r.Name; draft.cd = r.CD;
     draft.fx = [0, 1, 2].map((i) => r.Fx[i] ? { k: r.Fx[i].Kind, a: r.Fx[i].A, b: r.Fx[i].B } : { k: "", a: 1, b: 1 });
+  }
+  if (equipped) loadDraft(equipped);
+
+  // ---- published moves, read straight from the moves realm ----
+  const RPC = "https://rpc.onyx.testnets.gno.land:443";
+  const MOVES = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves";
+  async function qeval(expr) {
+    const res = await fetch(RPC, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: btoa(MOVES + "." + expr) } }),
+    });
+    const j = await res.json();
+    const raw = new TextDecoder().decode(Uint8Array.from(atob(j.result.response.ResponseBase.Data), (c) => c.charCodeAt(0)));
+    const m = raw.match(/^\("([\s\S]*)" string\)/);
+    if (!m) throw new Error("bad reply");
+    return JSON.parse(JSON.parse('"' + m[1] + '"'));
+  }
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  let chain = null; // null: not loaded, "busy", "error", or the list
+  async function browse() {
+    chain = "busy"; drawChain();
+    try { chain = (await qeval("List(0, 20)")).filter((m) => !R.parseRecipe(m.recipe).err); }
+    catch (e) { chain = "error"; }
+    drawChain();
+  }
+  function drawChain() {
+    const box = q('[data-l="list"]');
+    if (!box) return;
+    if (chain === null) box.innerHTML = "";
+    else if (chain === "busy") box.innerHTML = '<div class="mv-note">Reading the chain…</div>';
+    else if (chain === "error") box.innerHTML = '<div class="mv-err">Could not reach the chain. Try again.</div>';
+    else if (!chain.length) box.innerHTML = '<div class="mv-note">No moves published yet. Be the first.</div>';
+    else box.innerHTML = chain.map((m) => `<div class="mv-pub"><span><b>${esc(m.name)}</b> · ${(m.cd / R.TPS).toFixed(1)}s<br><code>${esc(m.recipe)}</code><small>by ${esc(m.author.slice(0, 7))}…${esc(m.author.slice(-4))}</small></span><button class="btn" data-w="take" data-r="${esc(m.recipe)}"${m.recipe === equipped ? " disabled" : ""}>${m.recipe === equipped ? "Equipped" : "Equip"}</button></div>`).join("");
   }
 
   function draftRecipe() {
@@ -86,10 +130,13 @@
         <div>Recipe: <code data-l="rec"></code></div>
         <div class="mv-err" data-l="err"></div>
         <div class="mv-go"><button class="btn" data-w="equip">Equip for practice</button><button class="btn" data-w="unequip">Use class special</button></div>
-        <div class="mv-note">Runs with a custom move are practice, not ranked. The chain checks recipes with the same rules: publish one with <code>moves.Publish</code>.</div>
+        <div class="mv-go"><button class="btn" data-w="publish">Publish on chain</button></div>
+        <div class="mv-note">Runs with a custom move are practice, not ranked. Publishing opens the website, where your wallet signs it, and then anyone can fight with your move.</div>
+        <div class="mv-chain"><div class="mv-budget"><b>From the chain</b><button class="btn mv-sm" data-w="browse">Load moves</button></div><div data-l="list"></div></div>
       </div>`;
     el.open = open;
     q('[data-w="name"]').value = draft.name;
+    drawChain();
     update();
   }
   // update refreshes every label, the budget and the buttons without touching the inputs being dragged
@@ -110,6 +157,7 @@
     q('[data-l="eq"]').textContent = equipped ? "Equipped: " + R.mustRecipe(equipped).Name : "Class special";
     q('[data-w="equip"]').disabled = !!err || s === equipped;
     q('[data-w="unequip"]').disabled = !equipped;
+    q('[data-w="publish"]').disabled = !!err;
   }
 
   function onInput(ev) {
@@ -129,10 +177,14 @@
   }
   function onClick(ev) {
     const w = ev.target.dataset && ev.target.dataset.w;
+    if (w === "publish") { const s = draftString(); if (!R.parseRecipe(s).err) window.open("/moves?recipe=" + encodeURIComponent(s), "_blank", "noopener"); return; }
+    if (w === "browse") { browse(); return; }
     if (w === "equip") { const s = draftString(); if (!R.parseRecipe(s).err) equipped = s; }
     else if (w === "unequip") equipped = "";
+    else if (w === "take") { const s = ev.target.dataset.r; if (R.parseRecipe(s).err) return; equipped = s; loadDraft(s); try { localStorage.setItem("ca-move", equipped); } catch (e) {} build(); return; }
     else return;
     try { localStorage.setItem("ca-move", equipped); } catch (e) {}
+    drawChain();
     update();
   }
 
@@ -143,6 +195,7 @@
     el.addEventListener("input", onInput);
     el.addEventListener("change", onInput);
     el.addEventListener("click", onClick);
+    if (fromLink) el.open = true;
     build();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();

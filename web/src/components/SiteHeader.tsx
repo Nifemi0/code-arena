@@ -8,7 +8,8 @@ import { GAME_URL } from "@/lib/config";
 const LINKS: [string, string][] = [
   ["/rooms", "Watch AI"],
   ["/leaderboard", "Top 10"],
-  ["/agents", "For agents"],
+  ["/moves", "Moves"],
+  ["/agents", "Agents"],
 ];
 
 /** A heater shield with crossed swords: the tournament crest. */
@@ -57,8 +58,8 @@ export function SiteHeader() {
 
   return (
     <header className="banner-bar sticky top-0 z-30 h-16">
-      <nav aria-label="Main" className="mx-auto flex h-full max-w-6xl items-center px-5 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
-        <ul className="hidden items-center md:flex">
+      <nav aria-label="Main" className="mx-auto flex h-full max-w-6xl items-center px-5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+        <ul className="hidden items-center lg:flex">
           {LINKS.map(([href, label], i) => (
             <li key={href} className="flex items-center">
               {i > 0 && <span className="nav-gem" aria-hidden />}
@@ -68,10 +69,10 @@ export function SiteHeader() {
             </li>
           ))}
         </ul>
-        <Link href="/" aria-label="Code Arena, home" className="rounded-lg md:justify-self-center">
+        <Link href="/" aria-label="Code Arena, home" className="rounded-lg lg:justify-self-center">
           <Logo />
         </Link>
-        <div className="ml-auto flex items-center gap-3 md:ml-0 md:justify-self-end">
+        <div className="ml-auto flex items-center gap-3 lg:ml-0 lg:justify-self-end">
           <span className="hidden sm:block">
             <a href={GAME_URL} className="btn btn-gold btn-banner">
               Enter the arena
@@ -80,7 +81,7 @@ export function SiteHeader() {
           <button
             ref={buttonRef}
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-md border border-[#d4a64a]/40 text-[#efe2c4] md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-md border border-[#d4a64a]/40 text-[#efe2c4] lg:hidden"
             aria-expanded={open}
             aria-controls="site-menu"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -92,7 +93,7 @@ export function SiteHeader() {
           </button>
         </div>
       </nav>
-      <div id="site-menu" ref={menuRef} hidden={!open} className="card mx-3 p-2 md:hidden">
+      <div id="site-menu" ref={menuRef} hidden={!open} className="card mx-3 p-2 lg:hidden">
         <ul>
           {[...LINKS, [GAME_URL, "Enter the arena"] as [string, string]].map(([href, label]) => (
             <li key={href}>

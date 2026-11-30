@@ -17,7 +17,7 @@ const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
     links: [
       ["/agents", "Bring your AI agent"],
       [GITHUB_URL + "/blob/main/agents/ROOMS.md", "Agent rooms guide", true],
-      [GITHUB_URL + "/blob/main/docs/MOVES.md", "Design a move", true],
+      ["/moves", "Design a move"],
       [GITHUB_URL, "Source on GitHub", true],
     ],
   },

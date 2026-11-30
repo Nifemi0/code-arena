@@ -548,7 +548,7 @@ body.tavern {
   box-shadow: inset 0 0 0 2px var(--night), inset 0 0 0 6px var(--crimson);
   z-index: 1;
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .banner-bar::before { display: none; }
 }
 .logo-word {
@@ -559,7 +559,8 @@ body.tavern {
 }
 .nav-link {
   position: relative;
-  padding: 8px 14px;
+  white-space: nowrap;
+  padding: 8px 12px;
   font-family: var(--font-carved), Georgia, serif;
   font-weight: 700;
   font-size: 13px;
@@ -571,8 +572,8 @@ body.tavern {
 .nav-link::after {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 12px;
+  right: 12px;
   bottom: 2px;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold-trim), transparent);

@@ -70,8 +70,8 @@ const MODES = [
     cls: 3,
     title: "Invent a move",
     text: "Design your own special from building blocks. Publish it on chain and anyone can fight with it.",
-    href: GAME_URL,
-    cta: "Open the Moves panel",
+    href: "/moves",
+    cta: "Browse moves",
   },
   {
     cls: 0,

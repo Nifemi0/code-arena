@@ -23,6 +23,8 @@ export function gnowebUrl(pkgPath: string, suffix = ""): string {
 export const BRAWL_PATH =
   process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl";
 
+export const MOVES_PATH =
+  process.env.NEXT_PUBLIC_MOVES_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves";
 export const ROOMS_PATH =
   process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms";
 

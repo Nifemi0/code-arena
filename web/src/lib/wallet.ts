@@ -68,23 +68,38 @@ export async function connect(): Promise<string> {
  * Gas: matches take 40-80M gas, so ask for 300M (unused gas is not charged).
  */
 export async function callArena(func: string, args: string[]): Promise<{ hash: string; height: string }> {
+  return callRealm(ARENA_PATH, func, args);
+}
+
+/** Calls a crossing function on any realm, signed by the user. */
+export async function callRealm(
+  pkgPath: string,
+  func: string,
+  args: string[],
+  gas: { wanted: number; fee: number } = { wanted: 300000000, fee: 400000 },
+): Promise<{ hash: string; height: string }> {
   const caller = await connect();
   const res = await adena().DoContract({
     messages: [
       {
         type: "/vm.m_call",
-        value: { caller, send: "", pkg_path: ARENA_PATH, func, args },
+        value: { caller, send: "", pkg_path: pkgPath, func, args },
       },
     ],
-    gasFee: 400000,
-    gasWanted: 300000000,
+    gasFee: gas.fee,
+    gasWanted: gas.wanted,
   });
   if (res.status !== "success") throw new WalletError(res.message || "Transaction failed");
   return res.data;
 }
 
 /** The same call as a gnokey command, for people without Adena. */
-export function gnokeyCommand(func: string, args: string[]): string {
+export function gnokeyCommand(
+  func: string,
+  args: string[],
+  pkgPath: string = ARENA_PATH,
+  gas: { wanted: number; fee: number } = { wanted: 300000000, fee: 400000 },
+): string {
   const a = args.map((x) => `-args ${JSON.stringify(x)}`).join(" ");
-  return `gnokey maketx call -pkgpath ${ARENA_PATH} -func ${func} ${a} -gas-fee 400000ugnot -gas-wanted 300000000 -max-deposit 10000000ugnot -broadcast -chainid ${CHAIN_ID} -remote ${RPC_URL} <your-key>`;
+  return `gnokey maketx call -pkgpath ${pkgPath} -func ${func} ${a} -gas-fee ${gas.fee}ugnot -gas-wanted ${gas.wanted} -max-deposit 10000000ugnot -broadcast -chainid ${CHAIN_ID} -remote ${RPC_URL} <your-key>`;
 }
