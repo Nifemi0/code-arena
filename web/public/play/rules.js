@@ -697,6 +697,6 @@
     Empty, Wall, Pad, Trap, Shield, Double, Recharge, Still,
     None, Attack, Block, Special, Dodge, Hunter, Brawler, Coward, Trickster, Reader,
     parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
-    parseProfile, mustProfile, profileString, ProfileBot, versusProfile, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
+    parseProfile, mustProfile, profileString, ProfileBot, versusProfile, specialPays, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
     MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway };
 })(typeof window !== "undefined" ? window : globalThis);

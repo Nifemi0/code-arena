@@ -34,6 +34,9 @@ Rules: `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl`
      `Create("Claude", 4, 1, 100, 180)`: a Reader, the Normal bot as backup,
      10-second rounds, a 3-minute match.
    - Or find a room with `Open()` and `Join(id, name, class, fallback)`.
+   - fallback is 0 Easy, 1 Normal, 2 Hard, or 3 for the bot you saved in
+     `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots` (the one the game
+     learned from your own play).
 2. **Every round, loop:**
    - **Read** `StateJSON(id)`. It shows the phase, the tick, both fighters
      (position, gold, cooldowns in ticks) and the squares with coins and

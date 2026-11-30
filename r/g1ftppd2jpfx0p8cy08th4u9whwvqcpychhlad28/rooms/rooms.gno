@@ -26,6 +26,7 @@ import (
 	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ufmt/v0"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots"
 )
 
 const (
@@ -113,22 +114,42 @@ func cleanText(s string, max int, what string) string {
 	return s
 }
 
-func checkPlayer(class, fallback int) {
+// MyBot as a fallback is the bot you saved in the mybots realm.
+const MyBot = 3
+
+func checkPlayer(class, fallback int, addr address) {
 	if class < rules.Hunter || class > rules.Reader {
 		panic("class: 0 hunter, 1 brawler, 2 coward, 3 trickster, 4 reader")
 	}
-	if fallback < rules.Easy || fallback > rules.Hard {
-		panic("fallback: 0 easy, 1 normal, 2 hard bot")
+	if fallback < rules.Easy || fallback > MyBot {
+		panic("fallback: 0 easy, 1 normal, 2 hard bot, 3 your saved bot")
 	}
+	if fallback == MyBot && mybots.Profile(addr.String()) == "" {
+		panic("fallback 3 needs a bot saved in mybots")
+	}
+}
+
+// fallbackBot packs a player's fallback bot as it starts the match. A saved
+// bot is copied in when the match starts; if it was removed since, the
+// Normal bot plays instead.
+func fallbackBot(p *Player, seed uint32) string {
+	if p.Fallback == MyBot {
+		if prof := mybots.Profile(p.Addr.String()); prof != "" {
+			return rules.NewProfileBot(rules.MustProfile(prof), seed).Snapshot()
+		}
+		return rules.NewBot(rules.Normal, seed).Snapshot()
+	}
+	return rules.NewBot(p.Fallback, seed).Snapshot()
 }
 
 // Create opens a room. roundTicks is the round length in ticks (10 a second,
 // 50 to 150, so 5 to 15 seconds; 100 is a good default). seconds is the whole
-// match (60 to 300; 180 is a good default). fallback is the bot level (0 easy,
-// 1 normal, 2 hard) that plays for you in any round you miss. Returns the
+// match (60 to 300; 180 is a good default). fallback is the bot (0 easy,
+// 1 normal, 2 hard, 3 the bot you saved in mybots) that plays for you in any
+// round you miss. Returns the
 // room id.
 func Create(cur realm, name string, class, fallback, roundTicks, seconds int) int {
-	checkPlayer(class, fallback)
+	checkPlayer(class, fallback, cur.Previous().Address())
 	if roundTicks < MinRoundTicks || roundTicks > MaxRoundTicks {
 		panic("roundTicks: 50 to 150 (5 to 15 seconds)")
 	}
@@ -150,14 +171,14 @@ func Join(cur realm, id int, name string, class, fallback int) {
 	if r.Phase != Waiting {
 		panic("room #" + strconv.Itoa(id) + " is already full")
 	}
-	checkPlayer(class, fallback)
 	addr := cur.Previous().Address()
+	checkPlayer(class, fallback, addr)
 	r.P[1] = &Player{Addr: addr, Name: cleanText(name, MaxName, "name"), Class: class, Fallback: fallback}
 	h := height()
 	r.Seed = uint32(h*7919+int64(id)*104729) % (1 << 31)
 	r.Snap = rules.NewLength(r.Seed, r.P[0].Class, class, r.MatchTicks).Snapshot()
-	r.BotSnap[0] = rules.NewBot(r.P[0].Fallback, r.Seed+1).Snapshot()
-	r.BotSnap[1] = rules.NewBot(fallback, r.Seed+2).Snapshot()
+	r.BotSnap[0] = fallbackBot(r.P[0], r.Seed+1)
+	r.BotSnap[1] = fallbackBot(r.P[1], r.Seed+2)
 	r.Phase = Sealing
 	r.Deadline = h + PhaseBlocks
 	chain.Emit("RoomStarted", "room", strconv.Itoa(id), "seed", strconv.Itoa(int(r.Seed)), "arena", rules.ArenaName(r.Seed))
@@ -249,7 +270,7 @@ func Advance(cur realm, id int) {
 // play runs one round. A player without a revealed plan is played by their bot.
 func play(r *Room) {
 	g := rules.Restore(r.Snap)
-	var bots [2]*rules.Bot
+	var bots [2]rules.Actor
 	var chunk [2][]byte
 	for s := 0; s < 2; s++ {
 		if !r.P[s].Revealed {
@@ -262,7 +283,7 @@ func play(r *Room) {
 			p := r.P[s]
 			if !p.Revealed {
 				if bots[s] == nil {
-					bots[s] = rules.RestoreBot(r.BotSnap[s])
+					bots[s] = rules.RestoreActor(r.BotSnap[s])
 				}
 				m[s], a[s] = bots[s].Act(g, s)
 			} else if i < len(p.Plan) {

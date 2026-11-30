@@ -28,3 +28,24 @@ func TestGasVersusProfileCollector(t *testing.T) {
 func TestGasVersusProfileTypical(t *testing.T) {
 	VersusProfile(3, Hunter, "c1t3i1f6j8r6a7b2s5d4k0", gen(77))
 }
+
+// a profile bot saved and restored every 37 ticks plays the same match
+func TestProfileSnapshot(t *testing.T) {
+	p := MustProfile("c2t4i2f1j5r4a3b6s9d8k3")
+	inA := gen(91)
+	a, b := VersusProfile(12, Brawler, p.String(), inA)
+	g := New(12, Brawler, p.Class)
+	var bot Actor = NewProfileBot(p, 12)
+	for i := 0; i < Ticks; i++ {
+		if i%37 == 0 {
+			bot = RestoreActor(bot.Snapshot())
+			g = Restore(g.Snapshot())
+		}
+		m0, a0 := in(inA, i)
+		m1, a1 := bot.Act(g, 1)
+		g.Step(m0, a0, m1, a1)
+	}
+	if g.F[0].Gold != a || g.F[1].Gold != b {
+		t.Errorf("restored match %d-%d, straight match %d-%d", g.F[0].Gold, g.F[1].Gold, a, b)
+	}
+}
