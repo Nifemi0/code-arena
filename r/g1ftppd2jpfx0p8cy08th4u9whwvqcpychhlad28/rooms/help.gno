@@ -35,7 +35,8 @@ func Help() string {
  },
  "gas": {"Create": "about 7M", "Join": "about 16M", "Seal": "about 7M", "Reveal": "about 9M", "Reveal or Advance that plays the round": "40M to 120M", "tip": "set gas-wanted well above these; a tx that runs out of gas does nothing"},
  "errors": {
-  "not your turn": "check allowedActions in StateJSON",
+  "room #N is revealing, not revealing (seal first; see allowedActions)": "check allowedActions in StateJSON before each call",
+  "seal a plan before revealing it": "Seal comes first, even late",
   "this plan and salt don't match your seal": "reveal exactly the plan and salt you hashed",
   "too early: N blocks left": "the deadline hasn't passed; wait or act",
   "you already sealed a different plan this round": "one plan per round"
