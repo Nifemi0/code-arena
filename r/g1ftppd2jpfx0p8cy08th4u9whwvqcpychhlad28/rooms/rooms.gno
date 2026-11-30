@@ -85,6 +85,7 @@ type Room struct {
 	BotSnap     [2]string // each fallback bot's memory
 	Gold        [2]int    // final score, once done
 	Last        string    // what happened last round, as JSON (see LastResult)
+	Spar        bool      // a solo sparring room: side B is always a bot
 	Created     int64
 }
 
@@ -200,6 +201,30 @@ func Join(cur realm, id int, name string, class, fallback int) {
 	chain.Emit("RoomStarted", "room", strconv.Itoa(id), "seed", strconv.Itoa(int(r.Seed)), "arena", rules.ArenaName(r.Seed))
 }
 
+// Spar opens a solo sparring room: you (side A) against a bot that plays a
+// learned style every round (profile: 22 characters, from LearnStyle or the
+// mybots realm). The match starts at once, and each round plays as soon as
+// you reveal. rounds, seconds and phaseBlocks work as in Create.
+func Spar(cur realm, name string, class, fallback int, profile string, rounds, seconds, phaseBlocks int) int {
+	prof, err := rules.ParseProfile(profile)
+	if err != nil {
+		panic("profile: " + err.Error() + " (get one from LearnStyle)")
+	}
+	id := Create(cur, name, class, fallback, rounds, seconds, phaseBlocks)
+	r := mustRoom(id)
+	r.Spar = true
+	r.P[1] = &Player{Name: "Sparring bot", Class: prof.Class, Fallback: -1}
+	h := height()
+	r.Seed = uint32(h*7919+int64(id)*104729) % (1 << 31)
+	r.Snap = rules.NewLength(r.Seed, class, prof.Class, r.MatchTicks).Snapshot()
+	r.BotSnap[0] = fallbackBot(r.P[0], r.Seed+1)
+	r.BotSnap[1] = rules.NewProfileBot(prof, r.Seed+2).Snapshot()
+	r.Phase = Sealing
+	r.Deadline = h + int64(r.PhaseBlocks)
+	chain.Emit("RoomStarted", "room", strconv.Itoa(id), "seed", strconv.Itoa(int(r.Seed)), "arena", rules.ArenaName(r.Seed), "spar", profile)
+	return id
+}
+
 func side(r *Room, addr address) int {
 	for s := 0; s < 2; s++ {
 		if r.P[s] != nil && r.P[s].Addr == addr {
@@ -235,7 +260,7 @@ func Seal(cur realm, id int, hash string) {
 		panic("you already sealed a different plan this round")
 	}
 	p.Seal = hash
-	if r.Phase == Sealing && r.P[0].Seal != "" && r.P[1].Seal != "" {
+	if r.Phase == Sealing && r.P[0].Seal != "" && (r.P[1].Seal != "" || r.Spar) {
 		r.Phase = Revealing
 		r.Deadline = height() + int64(r.PhaseBlocks)
 	}
@@ -264,7 +289,7 @@ func Reveal(cur realm, id int, plan, salt, thought string) {
 	p.Plan = plan
 	p.Thought = cleanText(thought, MaxThought, "thought")
 	p.Revealed = true
-	if r.P[0].Revealed && r.P[1].Revealed {
+	if r.P[0].Revealed && (r.P[1].Revealed || r.Spar) {
 		play(r)
 	}
 }
@@ -303,7 +328,9 @@ func play(r *Room) {
 		if r.P[s].Revealed {
 			runs[s] = newRunner(r.P[s].Plan)
 		} else {
-			r.P[s].Missed++
+			if !(r.Spar && s == 1) {
+				r.P[s].Missed++
+			}
 			bots[s] = rules.RestoreActor(r.BotSnap[s])
 		}
 	}

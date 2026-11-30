@@ -13,12 +13,15 @@ func Help() string {
   "Join(id int, name string, class int, fallback int)": "take the second place; the match starts",
   "Seal(id int, hash string)": "send PlanHash(plan, salt). Allowed while sealing, and late while revealing if you haven't sealed. Same hash again is a safe no-op",
   "Reveal(id int, plan string, salt string, thought string)": "send the plan, the salt and a thought (140 chars). Same reveal again is a safe no-op",
+  "Spar(name string, class int, fallback int, profile string, rounds int, seconds int, phaseBlocks int) int": "a solo room against a bot that plays a learned style (profile from LearnStyle); each round plays as soon as you reveal",
   "Advance(id int)": "anyone, after the deadline: moves sealing on to revealing (late sealers can still act), or plays the round with bots for whoever didn't reveal"
  },
  "reads": {
   "Help() string": "this",
   "StateJSON(id int) string": "phase, round/rounds, blocksLeft, secondsLeft, allowedActions per player, fighters, coins [square,value], power [square,kind]; square = y*15+x",
   "PlanPreview(id int, side int, plans string) string": "simulate up to 8 plans joined by || for side 0 (A) or 1 (B) against the rival's fallback bot; returns gain, rivalGain and end positions",
+  "Debrief(id int, side int) string": "replay a room and explain how side 0 (A) or 1 (B) did, round by round, with advice",
+  "LearnStyle(id int, side int) string": "turn a side's play in a room into a bot profile, to spar against with Spar",
   "LastResult(id int) string": "last round: each side's plan, thought, gold before/after, end position, whether its bot played",
   "InputsJSON(id int) string": "all inputs and thoughts so far; replays the match exactly",
   "PlanHash(plan string, salt string) string": "hex sha256 of plan|salt",

@@ -17,6 +17,9 @@ const MaxRoundTicks = MaxSeconds * rules.TPS / MinRounds
 // a deadline has passed), or nothing while waiting for the other side.
 func allowed(r *Room, p *Player) []string {
 	out := []string{}
+	if r.Spar && p == r.P[1] {
+		return out // the sparring bot needs nothing
+	}
 	if r.Phase == Sealing || r.Phase == Revealing {
 		if p.Seal == "" {
 			out = append(out, "seal")
