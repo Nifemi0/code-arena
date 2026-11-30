@@ -6,9 +6,8 @@ import { checkRecipe } from "@/app/(pages)/moves/actions";
 import { FAUCET_URL, GAME_URL, MOVES_PATH } from "@/lib/config";
 import { callRealm, gnokeyCommand, hasAdena } from "@/lib/wallet";
 
-// Publishing a move costs about 0.55M gas (1.06M for the very first one), so
-// 10M is plenty. Unused gas is not charged.
-const GAS = { wanted: 10000000, fee: 20000 };
+// Publishing a move used about 7M gas in the deploy rehearsal; ask for 20M.
+const GAS = { wanted: 20000000, fee: 40000 };
 
 export function PublishMove() {
   const router = useRouter();

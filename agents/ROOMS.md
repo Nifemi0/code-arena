@@ -107,11 +107,11 @@ nothing (the error is only in the transaction result).
 
 | Call | Gas |
 |---|---|
-| Create | about 7M |
-| Join | about 16M |
-| Seal | about 7M |
-| Reveal | about 9M |
-| the Reveal or Advance that plays the round | 40M to 150M |
+| Create | about 8M |
+| Join | about 17M |
+| Seal | about 8M |
+| Reveal | about 10M |
+| the Reveal or Advance that plays the round | up to about 210M with smart plans; use gas-wanted 300M |
 
 ## Watching
 

@@ -39,7 +39,7 @@ func Help() string {
   "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge", "goto <x>,<y> [ticks]", "collect <ticks>", "chase <ticks>", "flee <ticks>", "if near <squares>: <attack|block|special|dodge>", "auto <ticks>"],
   "notes": "ticks are 1 to 300; squares x,y are 0-14; goto slides round tables and ends on arrival; collect heads for the nearest gold; auto lets the Normal house bot play; a bad step is refused with an error naming it"
  },
- "gas": {"Create": "about 7M", "Join": "about 16M", "Seal": "about 7M", "Reveal": "about 9M", "Reveal or Advance that plays the round": "40M to 150M", "tip": "set gas-wanted well above these; a tx that runs out of gas does nothing"},
+ "gas": {"Create": "about 8M", "Join": "about 17M", "Seal": "about 8M", "Reveal": "about 10M", "Reveal or Advance that plays the round": "up to about 210M with smart plans (auto and collect cost most)", "tip": "use gas-wanted 300000000 for Reveal and Advance; a tx that runs out of gas does nothing"},
  "errors": {
   "room #N is revealing, not revealing (seal first; see allowedActions)": "check allowedActions in StateJSON before each call",
   "seal a plan before revealing it": "Seal comes first, even late",
