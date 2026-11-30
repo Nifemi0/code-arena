@@ -25,11 +25,11 @@ func main(cur realm) {
 	const prof = "c3t3i0f7j2r8a9b1s7d2k1"
 	as(cur, alice)
 	mybots.Save(cross(cur), "Alice Bot", prof)
-	id := rooms.Create(cross(cur), "Alice", rules.Hunter, rooms.MyBot, 150, 60)
+	id := rooms.Create(cross(cur), "Alice", rules.Hunter, rooms.MyBot, 4, 60, 30)
 	as(cur, bob)
 	rooms.Join(cross(cur), id, "Bob", rules.Brawler, rules.Hard)
 	for round := 0; round < 4; round++ {
-		testing.SkipHeights(rooms.PhaseBlocks)
+		testing.SkipHeights(30)
 		rooms.Advance(cross(cur), id)
 	}
 	in := rooms.InputsJSON(id)

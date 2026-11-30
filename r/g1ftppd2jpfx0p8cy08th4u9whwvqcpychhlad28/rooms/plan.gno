@@ -77,6 +77,42 @@ func Compile(text string, max int) string {
 	return string(out)
 }
 
+// A runner plays a revealed plan tick by tick.
+type runner struct {
+	keys string // input characters
+	i    int
+}
+
+func newRunner(plan string) *runner {
+	if strings.HasPrefix(plan, keysPrefix) {
+		return &runner{keys: plan[len(keysPrefix):]}
+	}
+	return &runner{keys: Compile(plan, MaxRoundTicks)}
+}
+
+func (p *runner) next(g *rules.Game, s int) (int, int) {
+	if p.i >= len(p.keys) {
+		return rules.Still, rules.None
+	}
+	m, a, _ := rules.Decode(p.keys[p.i])
+	p.i++
+	return m, a
+}
+
+// checkPlan panics with a useful message if a plan can't be played.
+func checkPlan(plan string, roundTicks int) {
+	if len(plan) > MaxPlan {
+		panic("plan: " + strconv.Itoa(MaxPlan) + " characters at most")
+	}
+	if strings.HasPrefix(plan, keysPrefix) {
+		if k := plan[len(keysPrefix):]; len(k) > roundTicks || !rules.Valid(k) {
+			panic("plan: after keys:, at most " + strconv.Itoa(roundTicks) + " input characters")
+		}
+		return
+	}
+	Compile(plan, MaxRoundTicks) // panics with the bad step
+}
+
 func appendTicks(out []byte, dir int, n, step string) []byte {
 	k, err := strconv.Atoi(n)
 	if err != nil || k < 1 || k > 300 {

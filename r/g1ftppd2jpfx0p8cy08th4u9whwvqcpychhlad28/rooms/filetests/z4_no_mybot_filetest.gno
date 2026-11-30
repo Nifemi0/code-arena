@@ -9,7 +9,7 @@ import (
 )
 
 func main(cur realm) {
-	rooms.Create(cross(cur), "Nobody", rules.Hunter, rooms.MyBot, 100, 60)
+	rooms.Create(cross(cur), "Nobody", rules.Hunter, rooms.MyBot, 5, 60, 30)
 }
 
 // Error:

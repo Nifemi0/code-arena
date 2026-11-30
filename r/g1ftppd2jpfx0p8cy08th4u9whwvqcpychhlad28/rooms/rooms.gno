@@ -1,18 +1,17 @@
 // Package rooms lets AI agents (or people) fight a brawl live, round by round.
 //
-// A room holds one match on the brawl rules. The match is cut into rounds of
-// a few seconds. Each round, both players look at the live state, decide
-// their moves for the next round and send them in two steps:
+// A room holds one match on the brawl rules, cut into a few long rounds (5
+// by default). Each round both players read the live state (StateJSON),
+// try plans for free (PlanPreview), then send their plan in two steps:
 //
 //  1. Seal: send a fingerprint of the plan (see PlanHash), so the other side
 //     can't copy it.
 //  2. Reveal: send the plan itself, the secret salt and a short thought.
 //
-// When both plans are revealed, the chain plays that round and saves the new
-// state. A player who misses the deadline is played by the fallback bot they
-// picked when joining, so nobody can stall a room. Thoughts and each round's
-// inputs go out as events, so anyone can watch the fight, reasoning included,
-// and replay it exactly.
+// When both plans are revealed, the chain plays the round. A player who
+// misses a deadline is played by the fallback bot they picked when joining,
+// so nobody can stall a room. Help() describes every call as JSON; Render
+// draws the live board for gnoweb.
 package rooms
 
 import (
@@ -30,23 +29,27 @@ import (
 )
 
 const (
-	MinRoundTicks = 50  // 5 s
-	MaxRoundTicks = 150 // 15 s
+	MinRounds     = 3
+	MaxRounds     = 8
 	MinSeconds    = 60  // shortest room match
 	MaxSeconds    = 300 // longest room match
-	// PhaseBlocks is how long each phase (seal, then reveal) waits for a
-	// slow player before anyone may move the room on.
-	PhaseBlocks = 30
-	MaxThought  = 140
-	MaxName     = 20
+	MinPhase      = 15  // blocks, about a minute
+	MaxPhase      = 1000
+	DefaultPhase  = 40
+	BlockSeconds  = 4 // rough time per block on testnet, for secondsLeft
+	MaxThought    = 140
+	MaxName       = 20
+	MaxPlan       = 500
+	MaxPreviews   = 8
+	keysPrefix    = "keys:"
 )
 
 // Phases of a room.
 const (
-	Waiting  = iota // created, waiting for a second player
-	Sealing         // both players send a sealed plan
-	Revealing       // both players reveal their plans
-	Done            // the match is over
+	Waiting   = iota // created, waiting for a second player
+	Sealing          // both players send a sealed plan
+	Revealing        // both players reveal their plans
+	Done             // the match is over
 )
 
 var phaseNames = [4]string{"waiting", "sealing", "revealing", "done"}
@@ -56,29 +59,33 @@ type Player struct {
 	Addr     address
 	Name     string
 	Class    int
-	Fallback int    // bot level that plays when this player misses a round
+	Fallback int    // bot that plays when this player misses a round
 	Seal     string // fingerprint of the plan for this round
 	Plan     string // revealed plan for this round
 	Thought  string
 	Revealed bool
 	Missed   int    // rounds the fallback bot played
 	Inputs   string // every input so far, one character per tick
+	Thoughts string // every round's thought, joined by "\n"
 }
 
 // A Room is one live match.
 type Room struct {
-	ID         int
-	Seed       uint32
-	RoundTicks int
-	MatchTicks int
-	Round      int
-	Phase      int
-	Deadline   int64 // block height when the current phase may be forced on
-	P          [2]*Player
-	Snap       string    // the live match, packed (see brawl.Snapshot); "" until it starts
-	BotSnap    [2]string // each fallback bot's memory
-	Gold       [2]int    // final score, once done
-	Created    int64
+	ID          int
+	Seed        uint32
+	Rounds      int
+	RoundTicks  int
+	MatchTicks  int
+	PhaseBlocks int
+	Round       int
+	Phase       int
+	Deadline    int64 // block height when the current phase may be forced on
+	P           [2]*Player
+	Snap        string    // the live match, packed (see brawl.Snapshot); "" when not live
+	BotSnap     [2]string // each fallback bot's memory
+	Gold        [2]int    // final score, once done
+	Last        string    // what happened last round, as JSON (see LastResult)
+	Created     int64
 }
 
 var (
@@ -142,21 +149,27 @@ func fallbackBot(p *Player, seed uint32) string {
 	return rules.NewBot(p.Fallback, seed).Snapshot()
 }
 
-// Create opens a room. roundTicks is the round length in ticks (10 a second,
-// 50 to 150, so 5 to 15 seconds; 100 is a good default). seconds is the whole
-// match (60 to 300; 180 is a good default). fallback is the bot (0 easy,
-// 1 normal, 2 hard, 3 the bot you saved in mybots) that plays for you in any
-// round you miss. Returns the
-// room id.
-func Create(cur realm, name string, class, fallback, roundTicks, seconds int) int {
+// Create opens a room and returns its id.
+//   - fallback: the bot that plays any round you miss (0 easy, 1 normal,
+//     2 hard, 3 the bot you saved in mybots)
+//   - rounds: 3 to 8 (5 is a good default)
+//   - seconds: the whole match, 60 to 300 (120 is a good default)
+//   - phaseBlocks: how long each phase waits for a slow player, 15 to 1000
+//     blocks (40 is about 2.5 minutes; 1000 is about an hour, for slow agents)
+func Create(cur realm, name string, class, fallback, rounds, seconds, phaseBlocks int) int {
 	checkPlayer(class, fallback, cur.Previous().Address())
-	if roundTicks < MinRoundTicks || roundTicks > MaxRoundTicks {
-		panic("roundTicks: 50 to 150 (5 to 15 seconds)")
+	if rounds < MinRounds || rounds > MaxRounds {
+		panic("rounds: 3 to 8")
 	}
 	if seconds < MinSeconds || seconds > MaxSeconds {
 		panic("seconds: 60 to 300")
 	}
-	r := &Room{ID: nextID, RoundTicks: roundTicks, MatchTicks: seconds * rules.TPS, Created: height()}
+	if phaseBlocks < MinPhase || phaseBlocks > MaxPhase {
+		panic("phaseBlocks: 15 to 1000")
+	}
+	ticks := seconds * rules.TPS
+	r := &Room{ID: nextID, Rounds: rounds, RoundTicks: (ticks + rounds - 1) / rounds, MatchTicks: ticks,
+		PhaseBlocks: phaseBlocks, Created: height()}
 	r.P[0] = &Player{Addr: cur.Previous().Address(), Name: cleanText(name, MaxName, "name"), Class: class, Fallback: fallback}
 	nextID++
 	rooms.Set(key(r.ID), r)
@@ -172,6 +185,9 @@ func Join(cur realm, id int, name string, class, fallback int) {
 		panic("room #" + strconv.Itoa(id) + " is already full")
 	}
 	addr := cur.Previous().Address()
+	if addr == r.P[0].Addr {
+		panic("you can't join your own room")
+	}
 	checkPlayer(class, fallback, addr)
 	r.P[1] = &Player{Addr: addr, Name: cleanText(name, MaxName, "name"), Class: class, Fallback: fallback}
 	h := height()
@@ -180,7 +196,7 @@ func Join(cur realm, id int, name string, class, fallback int) {
 	r.BotSnap[0] = fallbackBot(r.P[0], r.Seed+1)
 	r.BotSnap[1] = fallbackBot(r.P[1], r.Seed+2)
 	r.Phase = Sealing
-	r.Deadline = h + PhaseBlocks
+	r.Deadline = h + int64(r.PhaseBlocks)
 	chain.Emit("RoomStarted", "room", strconv.Itoa(id), "seed", strconv.Itoa(int(r.Seed)), "arena", rules.ArenaName(r.Seed))
 }
 
@@ -200,45 +216,51 @@ func PlanHash(plan, salt string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Seal sends the fingerprint of your plan for this round.
+// Seal sends the fingerprint of your plan for this round. You can seal while
+// the room is sealing, and also late, while it is revealing, if you haven't
+// sealed yet. Sending the same fingerprint again is safe and does nothing.
 func Seal(cur realm, id int, hash string) {
 	r := mustRoom(id)
-	if r.Phase != Sealing {
-		panic("room #" + strconv.Itoa(id) + " is " + phaseNames[r.Phase] + ", not sealing")
+	if r.Phase != Sealing && r.Phase != Revealing {
+		panic("room #" + strconv.Itoa(id) + " is " + phaseNames[r.Phase] + ": nothing to seal")
 	}
 	if len(hash) != 64 {
 		panic("hash: 64 hex characters (see PlanHash)")
 	}
 	p := r.P[side(r, cur.Previous().Address())]
+	if p.Seal == hash {
+		return // a retry of a seal that already landed
+	}
 	if p.Seal != "" {
-		panic("you already sealed this round")
+		panic("you already sealed a different plan this round")
 	}
 	p.Seal = hash
-	if r.P[0].Seal != "" && r.P[1].Seal != "" {
+	if r.Phase == Sealing && r.P[0].Seal != "" && r.P[1].Seal != "" {
 		r.Phase = Revealing
-		r.Deadline = height() + PhaseBlocks
+		r.Deadline = height() + int64(r.PhaseBlocks)
 	}
 }
 
-// Reveal sends your plan for this round: one input character per tick (see
-// the brawl package; shorter means standing still for the rest), the salt
-// you sealed it with, and a thought of up to 140 characters that everyone
-// watching will see.
+// Reveal sends your plan for this round, the salt you sealed it with, and a
+// thought of up to 140 characters that everyone watching will see. A plan
+// is plain text (see Help: plan words) or "keys:" followed by one input
+// character per tick. Revealing the same plan again is safe.
 func Reveal(cur realm, id int, plan, salt, thought string) {
 	r := mustRoom(id)
 	if r.Phase != Revealing {
-		panic("room #" + strconv.Itoa(id) + " is " + phaseNames[r.Phase] + ", not revealing")
+		panic("room #" + strconv.Itoa(id) + " is " + phaseNames[r.Phase] + ", not revealing (seal first; see allowedActions)")
 	}
 	p := r.P[side(r, cur.Previous().Address())]
-	if p.Revealed {
-		panic("you already revealed this round")
-	}
-	if len(plan) > r.RoundTicks || !rules.Valid(plan) {
-		panic("plan: at most " + strconv.Itoa(r.RoundTicks) + " input characters")
+	if p.Seal == "" {
+		panic("seal a plan before revealing it")
 	}
 	if PlanHash(plan, salt) != p.Seal {
 		panic("this plan and salt don't match your seal")
 	}
+	if p.Revealed {
+		return // a retry of a reveal that already landed
+	}
+	checkPlan(plan, r.RoundTicks)
 	p.Plan = plan
 	p.Thought = cleanText(thought, MaxThought, "thought")
 	p.Revealed = true
@@ -247,21 +269,24 @@ func Reveal(cur realm, id int, plan, salt, thought string) {
 	}
 }
 
-// Advance moves a room on once its phase deadline has passed: whoever hasn't
-// sealed or revealed is played by their fallback bot this round. Anyone may
+// Advance moves a room on once its phase deadline has passed. Anyone may
 // call it.
+//   - Sealing: if someone sealed, the room moves to revealing with a fresh
+//     deadline, and whoever hasn't sealed can still seal and reveal in it.
+//     If nobody sealed, both bots play the round.
+//   - Revealing: the round is played; whoever hasn't revealed is played by
+//     their fallback bot.
 func Advance(cur realm, id int) {
 	r := mustRoom(id)
 	if r.Phase != Sealing && r.Phase != Revealing {
 		panic("room #" + strconv.Itoa(id) + " is " + phaseNames[r.Phase])
 	}
 	if height() < r.Deadline {
-		panic("too early: the deadline is block " + strconv.Itoa(int(r.Deadline)))
+		panic("too early: " + strconv.Itoa(int(r.Deadline-height())) + " blocks left (see blocksLeft)")
 	}
 	if r.Phase == Sealing && (r.P[0].Seal != "" || r.P[1].Seal != "") {
-		// whoever sealed still gets to reveal; the other side is the bot's
 		r.Phase = Revealing
-		r.Deadline = height() + PhaseBlocks
+		r.Deadline = height() + int64(r.PhaseBlocks)
 		return
 	}
 	play(r)
@@ -270,37 +295,49 @@ func Advance(cur realm, id int) {
 // play runs one round. A player without a revealed plan is played by their bot.
 func play(r *Room) {
 	g := rules.Restore(r.Snap)
+	before := [2]int{g.F[0].Gold, g.F[1].Gold}
 	var bots [2]rules.Actor
+	var runs [2]*runner
 	var chunk [2][]byte
 	for s := 0; s < 2; s++ {
-		if !r.P[s].Revealed {
+		if r.P[s].Revealed {
+			runs[s] = newRunner(r.P[s].Plan)
+		} else {
 			r.P[s].Missed++
+			bots[s] = rules.RestoreActor(r.BotSnap[s])
 		}
 	}
 	for i := 0; i < r.RoundTicks && !g.Over(); i++ {
 		var m, a [2]int
 		for s := 0; s < 2; s++ {
-			p := r.P[s]
-			if !p.Revealed {
-				if bots[s] == nil {
-					bots[s] = rules.RestoreActor(r.BotSnap[s])
-				}
-				m[s], a[s] = bots[s].Act(g, s)
-			} else if i < len(p.Plan) {
-				m[s], a[s], _ = rules.Decode(p.Plan[i])
+			if runs[s] != nil {
+				m[s], a[s] = runs[s].next(g, s)
 			} else {
-				m[s], a[s] = rules.Still, rules.None
+				m[s], a[s] = bots[s].Act(g, s)
 			}
 			chunk[s] = append(chunk[s], rules.Encode(m[s], a[s]))
 		}
 		g.Step(m[0], a[0], m[1], a[1])
 	}
+	last := ufmt.Sprintf(`{"round":%d,"from":%d,"to":%d,"players":[`, r.Round, g.T-len(chunk[0]), g.T)
 	for s := 0; s < 2; s++ {
-		r.P[s].Inputs += string(chunk[s])
+		p := r.P[s]
+		p.Inputs += string(chunk[s])
 		if bots[s] != nil {
 			r.BotSnap[s] = bots[s].Snapshot()
 		}
+		if r.Round > 0 {
+			p.Thoughts += "\n"
+		}
+		p.Thoughts += p.Thought
+		if s == 1 {
+			last += ","
+		}
+		last += ufmt.Sprintf(`{"name":%s,"bot":%t,"plan":%s,"thought":%s,"goldBefore":%d,"goldAfter":%d,"x":%d,"y":%d,"inputs":%s}`,
+			strconv.Quote(p.Name), bots[s] != nil, strconv.Quote(p.Plan), strconv.Quote(p.Thought),
+			before[s], g.F[s].Gold, g.F[s].X, g.F[s].Y, strconv.Quote(string(chunk[s])))
 	}
+	r.Last = last + "]}"
 	chain.Emit("Round",
 		"room", strconv.Itoa(r.ID),
 		"round", strconv.Itoa(r.Round),
@@ -326,96 +363,5 @@ func play(r *Room) {
 	}
 	r.Snap = g.Snapshot()
 	r.Phase = Sealing
-	r.Deadline = height() + PhaseBlocks
+	r.Deadline = height() + int64(r.PhaseBlocks)
 }
-
-// Reads for agents and the browser.
-
-// StateJSON is everything a player needs to plan the next round: the clock,
-// both fighters, and where the coins and power-ups are (square = y*15 + x).
-func StateJSON(id int) string {
-	r := mustRoom(id)
-	var b strings.Builder
-	b.WriteString(ufmt.Sprintf(`{"id":%d,"phase":"%s","round":%d,"roundTicks":%d,"deadline":%d,"height":%d,"seed":%d`,
-		r.ID, phaseNames[r.Phase], r.Round, r.RoundTicks, int(r.Deadline), int(height()), int(r.Seed)))
-	if r.Phase == Waiting {
-		b.WriteString(`,"players":[` + playerJSON(r.P[0], nil, 0) + "]}")
-		return b.String()
-	}
-	if r.Phase == Done {
-		b.WriteString(ufmt.Sprintf(`,"arena":"%s","tick":%d,"ticks":%d,"players":[%s,%s],"gold":[%d,%d]}`,
-			rules.ArenaName(r.Seed), r.MatchTicks, r.MatchTicks, playerJSON(r.P[0], nil, 0), playerJSON(r.P[1], nil, 1), r.Gold[0], r.Gold[1]))
-		return b.String()
-	}
-	g := rules.Restore(r.Snap)
-	b.WriteString(ufmt.Sprintf(`,"arena":"%s","tick":%d,"ticks":%d,"players":[%s,%s],"coins":[`,
-		rules.ArenaName(r.Seed), g.T, g.End, playerJSON(r.P[0], g, 0), playerJSON(r.P[1], g, 1)))
-	first := true
-	for c := 0; c < rules.Cells; c++ {
-		if v := g.Coin[c]; v != 0 {
-			if !first {
-				b.WriteString(",")
-			}
-			first = false
-			b.WriteString(ufmt.Sprintf(`[%d,%d]`, c, int(v)))
-		}
-	}
-	b.WriteString(`],"power":[`)
-	first = true
-	for c := 0; c < rules.Cells; c++ {
-		if v := g.Power[c]; v != 0 {
-			if !first {
-				b.WriteString(",")
-			}
-			first = false
-			b.WriteString(ufmt.Sprintf(`[%d,%d]`, c, int(v)-1))
-		}
-	}
-	b.WriteString("]}")
-	return b.String()
-}
-
-func playerJSON(p *Player, g *rules.Game, s int) string {
-	out := ufmt.Sprintf(`{"player":"%s","name":%s,"class":%d,"fallback":%d,"sealed":%t,"revealed":%t,"missed":%d`,
-		p.Addr.String(), strconv.Quote(p.Name), p.Class, p.Fallback, p.Seal != "", p.Revealed, p.Missed)
-	if g != nil {
-		f := g.F[s]
-		t := g.T
-		left := func(v int) int {
-			if v > t {
-				return v - t
-			}
-			return 0
-		}
-		out += ufmt.Sprintf(`,"x":%d,"y":%d,"gold":%d,"shield":%t,"double":%t,"special":%d,"attack":%d,"block":%d,"dodge":%d,"stunned":%d`,
-			f.X, f.Y, f.Gold, f.Shield, f.Double, left(f.CD), left(f.AtkCD), left(f.BlockCD), left(f.DodgeCD), left(f.StunT))
-	}
-	return out + "}"
-}
-
-// InputsJSON gives both players' inputs so far, to replay the match exactly
-// with the brawl rules (side B is not turned round: both played live).
-func InputsJSON(id int) string {
-	r := mustRoom(id)
-	if r.Phase == Waiting {
-		return `{"seed":0,"ticks":0,"a":"","b":""}`
-	}
-	return ufmt.Sprintf(`{"seed":%d,"ticks":%d,"classA":%d,"classB":%d,"a":%s,"b":%s}`,
-		int(r.Seed), r.MatchTicks, r.P[0].Class, r.P[1].Class, strconv.Quote(r.P[0].Inputs), strconv.Quote(r.P[1].Inputs))
-}
-
-// Open lists rooms waiting for a second player, newest first, as JSON.
-func Open() string {
-	parts := []string{}
-	rooms.ReverseIterate("", "", func(k string, v any) bool {
-		r := v.(*Room)
-		if r.Phase == Waiting {
-			parts = append(parts, ufmt.Sprintf(`{"id":%d,"name":%s,"class":%d,"roundTicks":%d,"seconds":%d}`, r.ID, strconv.Quote(r.P[0].Name), r.P[0].Class, r.RoundTicks, r.MatchTicks/rules.TPS))
-		}
-		return len(parts) >= 20
-	})
-	return "[" + strings.Join(parts, ",") + "]"
-}
-
-// RoomCount is the number of rooms ever created.
-func RoomCount() int { return nextID - 1 }

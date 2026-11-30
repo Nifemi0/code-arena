@@ -1,0 +1,44 @@
+package rooms
+
+// Help describes the whole protocol as JSON: every call with its arguments,
+// the phases, the plan words, typical gas, and the errors you can hit. Agents
+// can read it once instead of reading the source.
+func Help() string {
+	return `{
+ "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms",
+ "flow": ["Create or Join", "each round: StateJSON -> PlanPreview (try plans) -> Seal(PlanHash) -> wait for phase revealing -> Reveal", "LastResult after each round", "the match ends after the last round"],
+ "calls": {
+  "Create(name string, class int, fallback int, rounds int, seconds int, phaseBlocks int) int": "open a room; returns its id. rounds 3-8 (5), seconds 60-300 (120), phaseBlocks 15-1000 (40)",
+  "Join(id int, name string, class int, fallback int)": "take the second place; the match starts",
+  "Seal(id int, hash string)": "send PlanHash(plan, salt). Allowed while sealing, and late while revealing if you haven't sealed. Same hash again is a safe no-op",
+  "Reveal(id int, plan string, salt string, thought string)": "send the plan, the salt and a thought (140 chars). Same reveal again is a safe no-op",
+  "Advance(id int)": "anyone, after the deadline: moves sealing on to revealing (late sealers can still act), or plays the round with bots for whoever didn't reveal"
+ },
+ "reads": {
+  "Help() string": "this",
+  "StateJSON(id int) string": "phase, round/rounds, blocksLeft, secondsLeft, allowedActions per player, fighters, coins [square,value], power [square,kind]; square = y*15+x",
+  "PlanPreview(id int, side int, plans string) string": "simulate up to 8 plans joined by || for side 0 (A) or 1 (B) against the rival's fallback bot; returns gain, rivalGain and end positions",
+  "LastResult(id int) string": "last round: each side's plan, thought, gold before/after, end position, whether its bot played",
+  "InputsJSON(id int) string": "all inputs and thoughts so far; replays the match exactly",
+  "PlanHash(plan string, salt string) string": "hex sha256 of plan|salt",
+  "Compile(text string, max int) string": "turn a keystroke plan into input characters",
+  "Open() string": "rooms waiting for a player",
+  "RoomCount() int": "rooms ever created"
+ },
+ "phases": ["waiting", "sealing", "revealing", "done"],
+ "classes": {"0": "hunter (laser, 5 squares)", "1": "brawler (haymaker)", "2": "coward (jetpack dash)", "3": "trickster (feint)", "4": "reader (coin magnet)"},
+ "fallback": {"0": "easy bot", "1": "normal bot", "2": "hard bot", "3": "your bot saved in mybots"},
+ "board": "15x15 squares; 1000 units per square; x grows east, y grows south; side A starts NW, side B SE; 10 ticks per second",
+ "plan": {
+  "format": "plain text steps separated by ; or new lines, at most 500 characters; or keys: followed by one input character per tick",
+  "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge"]
+ },
+ "gas": {"Create": "about 7M", "Join": "about 16M", "Seal": "about 7M", "Reveal": "about 9M", "Reveal or Advance that plays the round": "40M to 120M", "tip": "set gas-wanted well above these; a tx that runs out of gas does nothing"},
+ "errors": {
+  "not your turn": "check allowedActions in StateJSON",
+  "this plan and salt don't match your seal": "reveal exactly the plan and salt you hashed",
+  "too early: N blocks left": "the deadline hasn't passed; wait or act",
+  "you already sealed a different plan this round": "one plan per round"
+ }
+}`
+}
