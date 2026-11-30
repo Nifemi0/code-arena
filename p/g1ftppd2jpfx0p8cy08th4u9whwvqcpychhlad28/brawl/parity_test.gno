@@ -158,3 +158,50 @@ func TestParityMoves(t *testing.T) {
 	}
 	t.Logf("MOVEBOT %s", bo)
 }
+
+// Bot profiles: the browser must accept and refuse the same profiles and
+// play the same matches against them.
+var profileChecks = []string{
+	"c1t3i1f6j8r6a7b2s5d4k0", "c0t3i0f9j9r8a9b9s9d9k5", "c4t9i9f0j0r1a0b0s0d0k0", "c2t4i2f1j5r4a3b6s9d8k3",
+	"c3t3i0f7j2r8a9b1s7d2k1", "c0t5i4f3j9r3a5b5s5d5k2", "c1t3i0f0j0r8a0b0s0d0k0",
+	"", "c5t3i1f6j8r6a7b2s5d4k0", "c1t1i1f6j8r6a7b2s5d4k0", "c1t2i1f6j8r6a7b2s5d4k0", "c1t3i1f6j8r9a7b2s5d4k0", "c1t3i1f6j8r0a7b2s5d4k0",
+	"c1t3i1f6j8r6a7b2s5d4k6", "c1t3i1f6j8r6a7b2s5d4k", "c1t3i1f6j8r6a7b2s5d4k00", "t3c1i1f6j8r6a7b2s5d4k0",
+	"C1t3i1f6j8r6a7b2s5d4k0", "c1t3i1f6j8r6a7b2s5d4kx", "c1t3i1f6j8r6a7b2s5d4k/", "c1t3 i1f6j8r6a7b2s5d4k0",
+}
+
+func profileFingerprint(seed uint32, ca int, p *Profile, inA string) string {
+	g := New(seed, ca, p.Class)
+	b := NewProfileBot(p, seed)
+	var h uint32
+	for t := 0; t < Ticks; t++ {
+		m0, a0 := in(inA, t)
+		m1, a1 := b.Act(g, 1)
+		g.Step(m0, a0, m1, a1)
+		for s := 0; s < 2; s++ {
+			f := g.F[s]
+			h = h*31 + uint32(f.X+7*f.Y+13*f.Gold+17*f.StunT+19*f.InvT)
+		}
+	}
+	return strconv.Itoa(g.F[0].Gold) + "-" + strconv.Itoa(g.F[1].Gold) + ":" + strconv.FormatUint(uint64(h), 10)
+}
+
+func TestParityProfiles(t *testing.T) {
+	out := ""
+	ps := []*Profile{}
+	for _, s := range profileChecks {
+		p, err := ParseProfile(s)
+		if err != nil {
+			out += "x "
+			continue
+		}
+		ps = append(ps, p)
+		out += p.String() + " "
+	}
+	n := len(ps)
+	for i := 0; i < 14; i++ {
+		out += profileFingerprint(uint32(i*17+4), i%5, ps[i%n], gen(uint32(500+i))) + " "
+	}
+	a, b := VersusProfile(9, 2, ps[0].String(), gen(600))
+	out += strconv.Itoa(a) + "-" + strconv.Itoa(b)
+	t.Logf("PROFILEBOT %s", out)
+}

@@ -95,3 +95,36 @@ func splitInts(s string) []int {
 	}
 	return n
 }
+
+// An Actor is a bot a realm can keep between rounds: a house Bot or a
+// ProfileBot.
+type Actor interface {
+	Act(g *Game, s int) (int, int)
+	Snapshot() string
+}
+
+// Snapshot packs a profile bot's memory: its profile, then its counters.
+func (b *ProfileBot) Snapshot() string {
+	return b.P.String() + "," + joinInts([]int{int(b.rng), b.wait, b.dir, b.target, b.rescan, b.stuck, b.lastX, b.lastY, b.turn, b.gold})
+}
+
+// RestoreProfileBot rebuilds a profile bot from its Snapshot.
+func RestoreProfileBot(snap string) *ProfileBot {
+	if len(snap) < ProfileLen+1 || snap[ProfileLen] != ',' {
+		panic("brawl: bad snapshot")
+	}
+	p := MustProfile(snap[:ProfileLen])
+	n := splitInts(snap[ProfileLen+1:])
+	if len(n) != 10 {
+		panic("brawl: bad snapshot")
+	}
+	return &ProfileBot{P: *p, rng: uint32(n[0]), wait: n[1], dir: n[2], target: n[3], rescan: n[4], stuck: n[5], lastX: n[6], lastY: n[7], turn: n[8], gold: n[9]}
+}
+
+// RestoreActor rebuilds either kind of bot from its Snapshot.
+func RestoreActor(snap string) Actor {
+	if len(snap) > 0 && snap[0] == 'c' {
+		return RestoreProfileBot(snap)
+	}
+	return RestoreBot(snap)
+}

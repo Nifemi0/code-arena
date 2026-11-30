@@ -204,6 +204,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
     <div class="label">Where</div>
     <div class="chips" id="arenas"></div>
     <details id="moves"></details>
+    <details id="mybot"></details>
     <div class="go">
       <button class="big primary" id="playBtn">FIGHT</button>
       <button class="big secondary" id="watchBtn">Watch bots</button>
@@ -224,6 +225,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--body); over
 <script src="match.js"></script>
 <script src="rooms-demo.js"></script>
 <script src="moves.js"></script>
+<script src="teach.js"></script>
 <script>
 "use strict";
 const R = window.Rules;
@@ -873,6 +875,7 @@ function newMatch(m, classA) {
   let seed = Math.floor(Math.random() * 300000) * 3 + (arenaPick < 0 || m === "menu" ? Math.floor(Math.random() * 3) : arenaPick);
   let opp;
   if (m === "play" && level === 3 && myGhost) { opp = { kind: "ghost", cls: myGhost.cls, inputs: myGhost.inputs }; seed = myGhost.seed; }
+  else if (m === "play" && level === 4 && Teach.profile()) opp = { kind: "profile", profile: Teach.profile() };
   else opp = { kind: "bot", level: m === "play" ? level : 2 };
   const a = m === "play" ? { kind: "player" } : { kind: "bot", level: 1 + Math.floor(Math.random() * 2) };
   game = new Match(seed, classA, a, opp);
@@ -891,7 +894,7 @@ function start(m) {
   newMatch(m, m === "play" ? picked : Math.floor(Math.random() * 5));
   $("faceA").src = `img/${CLASS[game.f[0].cls].key}.webp`; $("faceB").src = `img/${CLASS[game.f[1].cls].key}.webp`;
   $("nmA").textContent = room ? room.nameA.toUpperCase() : m === "play" ? "YOU" : CLASS[game.f[0].cls].name.toUpperCase();
-  $("nmB").textContent = room ? room.nameB.toUpperCase() : game.opp.kind === "ghost" ? "YOUR GHOST" : m === "play" ? LEVELS[game.opp.level][0].toUpperCase() + " BOT" : CLASS[game.f[1].cls].name.toUpperCase();
+  $("nmB").textContent = room ? room.nameB.toUpperCase() : game.opp.kind === "ghost" ? "YOUR GHOST" : game.opp.kind === "profile" ? "YOUR BOT" : m === "play" ? LEVELS[game.opp.level][0].toUpperCase() + " BOT" : CLASS[game.f[1].cls].name.toUpperCase();
   $("roomInfo").hidden = !room;
   $("arenaName").textContent = ARENAS[game.arena].name;
   $("goldA").textContent = 0; $("goldB").textContent = 0;
@@ -1054,6 +1057,11 @@ function stealLine(e) {
 // your best ranked run on this device so you can fight it as a ghost.
 function chainCheck() {
   const g = game, mine = g.f[0].gold, theirs = g.f[1].gold;
+  if (g.opp.kind === "profile") {
+    if (g.move) return `<div class="chain">Practice against your bot with ${R.mustRecipe(g.move).Name}.</div>`;
+    const [a, b] = R.versusProfile(g.seed, g.f[0].cls, g.opp.profile, g.rec), ok = a === mine && b === theirs;
+    return `<div class="chain ${ok ? "ok" : "bad"}">Against your bot. ${ok ? "✓" : "✗"} Replayed with the chain's rules: ${a} : ${b}.</div>`;
+  }
   if (g.opp.kind !== "bot") return `<div class="chain">Ghost duel: ${g.rec.length} inputs recorded.</div>`;
   const t0 = performance.now();
   const [a, b] = g.move ? R.versusMove(g.seed, g.f[0].cls, g.opp.level, g.rec, g.move) : R.versus(g.seed, g.f[0].cls, g.opp.level, g.rec);
@@ -1083,7 +1091,7 @@ function finish() {
   const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const roomNote = room ? `<div class="stats">${room.note}</div>` : "";
   let extra = mode === "play" ? `<div class="stats">${pl(stats.coins, "coin")} picked up, ${stats.hits} stolen, ${pl(stats.specials, "special")}</div>` : "";
-  if (mode === "play") extra += chainCheck();
+  if (mode === "play") { extra += chainCheck(); Teach.record(game); extra += Teach.card(); }
   keeperHide();
   const last = pick(KEEP[w === -1 ? "draw" : mode !== "play" ? "watch" : w === 0 ? "win" : "lose"]);
   extra += `<div class="say-keeper"><div class="pic">${KEEPER_SVG}</div><div><b>OLD GNORBERT</b><span>${last}</span></div></div>`;
@@ -1094,6 +1102,7 @@ function finish() {
     <div class="go" style="width:min(420px,90vw);margin:0 auto"><button class="big primary" id="again">REMATCH</button><button class="big secondary" id="back">Change fighter</button></div>`;
   $("end").hidden = false; $("playPad").hidden = true; $("watchPad").hidden = true;
   $("again").onclick = () => start(mode);
+  if ($("fightMine")) $("fightMine").onclick = fightMine;
   $("back").onclick = showMenu;
 }
 
@@ -1218,7 +1227,8 @@ function renderMenu() {
   $("detail").innerHTML = `<img src="img/${c.key}.webp" alt=""><div><h2>${c.name}</h2><div class="sp">${c.special}, recharges in ${(R.SpecialCD[picked] / R.TPS).toFixed(1)}s</div><p>${c.desc}</p></div>`;
   const LV = LEVELS.map(([n, b], i) => [i, n, b]);
   if (myGhost) LV.push([3, "Your ghost", `Your best: ${myGhost.gold} gold`]);
-  if (level === 3 && !myGhost) level = 0;
+  if (Teach.profile()) LV.push([4, "Your bot", "Learned from how you play"]);
+  if ((level === 3 && !myGhost) || (level === 4 && !Teach.profile())) level = 0;
   $("levels").innerHTML = LV.map(([k, n, b]) => `<button class="chip" aria-pressed="${level === k}" data-l="${k}"><b>${n}</b><span>${b}</span></button>`).join("");
   $("arenas").innerHTML = [{ name: "Random", blurb: "Surprise me" }].concat(ARENAS).map((a, i) =>
     `<button class="chip" aria-pressed="${arenaPick === i - 1}" data-a="${i - 1}"><b>${a.name}</b><span>${a.blurb}</span></button>`).join("");
@@ -1232,6 +1242,9 @@ $("roomBtn").onclick = () => { room = window.ROOM_DEMOS[0]; start("watch"); };
 $("pauseBtn").onclick = () => { paused = !paused; $("pauseBtn").textContent = paused ? "Play" : "Pause"; };
 $("speedBtn").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $("speedBtn").textContent = `Speed ${speed}x`; };
 $("quitBtn").onclick = showMenu;
+// fight the bot the game learned from your runs, as the class you picked
+function fightMine() { if (!Teach.profile()) return; room = null; level = 4; sfx.unlock(); start("play"); }
+Teach.onFight(fightMine);
 
 // ---------- input ----------
 const stick = $("stick"), knob = $("knob");

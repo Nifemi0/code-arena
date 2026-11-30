@@ -8,17 +8,19 @@
   const ACT = { attack: R.Attack, block: R.Block, special: R.Special, dodge: R.Dodge };
   const DT = 1 / R.TPS;
 
-  // opp: { kind: "bot", level }, { kind: "ghost", cls, inputs } or { kind: "inputs", cls, inputs }
+  // opp: { kind: "bot", level }, { kind: "profile", profile } (a player's own
+  // bot), { kind: "ghost", cls, inputs } or { kind: "inputs", cls, inputs }
   // a: { kind: "player" }, { kind: "bot", level } or { kind: "inputs", inputs }
   // "inputs" replays a recorded side as it was played (an agent room); a
   // ghost is a run recorded from A's corner, turned round to play from B's.
   class Match {
     constructor(seed, classA, a, opp, ticks) {
-      const classB = opp.kind === "bot" ? R.BotClass[opp.level][seed % 3] : opp.cls;
+      const prof = opp.kind === "profile" ? R.mustProfile(opp.profile) : null;
+      const classB = opp.kind === "bot" ? R.BotClass[opp.level][seed % 3] : prof ? prof.Class : opp.cls;
       this.seed = seed; this.opp = opp; this.a = a;
       this.g = new R.Game(seed, classA, classB);
       if (ticks) this.g.End = ticks;
-      this.bots = [a.kind === "bot" ? new R.Bot(a.level, seed + 7) : null, opp.kind === "bot" ? new R.Bot(opp.level, seed) : null];
+      this.bots = [a.kind === "bot" ? new R.Bot(a.level, seed + 7) : null, opp.kind === "bot" ? new R.Bot(opp.level, seed) : prof ? new R.ProfileBot(prof, seed) : null];
       this.ghost = opp.kind === "ghost" || opp.kind === "inputs" ? opp.inputs : null;
       this.rec = "";
       this.pending = [R.None, R.None];

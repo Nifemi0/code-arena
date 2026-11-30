@@ -179,16 +179,22 @@ func (b *Bot) Act(g *Game, s int) (int, int) {
 }
 
 func (b *Bot) pays(g *Game, me, o *Fighter, dd int) bool {
+	return specialPays(g, me, o, dd, b.dir, b.target)
+}
+
+// specialPays says whether the class special is worth firing now: dir is where the
+// bot is heading and target the coin square it wants (-1 for none).
+func specialPays(g *Game, me, o *Fighter, dd, dir, target int) bool {
 	switch me.Class {
 	case Hunter:
 		return dd <= Long*Long && o.Gold > 0 && g.clear(me, o)
 	case Brawler, Trickster:
 		return dd <= Melee*Melee && o.Gold > 0
 	case Coward:
-		return dd < 2000*2000 && me.Gold > 0 && b.dir != Still
+		return dd < 2000*2000 && me.Gold > 0 && dir != Still
 	case Reader:
-		return b.target >= 0 && g.Coin[b.target] != 0 &&
-			abs(b.target%Size*U+U/2-me.X) <= Magnet*U && abs(b.target/Size*U+U/2-me.Y) <= Magnet*U
+		return target >= 0 && g.Coin[target] != 0 &&
+			abs(target%Size*U+U/2-me.X) <= Magnet*U && abs(target/Size*U+U/2-me.Y) <= Magnet*U
 	}
 	return false
 }
