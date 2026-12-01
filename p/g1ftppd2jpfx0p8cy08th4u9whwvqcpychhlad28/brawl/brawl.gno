@@ -75,7 +75,7 @@ const (
 // Still means no movement this tick; 0..15 are directions.
 const Still = 16
 
-var SpecialCD = [5]int{40, 80, 40, 56, 40}
+var SpecialCD = [5]int{40, 80, 40, 56, 30}
 
 // Arenas are drawn by hand. Each list holds one square of every mirrored
 // pair as x, y; its twin sits at (14-x, 14-y).

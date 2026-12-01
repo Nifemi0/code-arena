@@ -38,8 +38,8 @@ $packages = @(
     "r/*/arena/v2",
     "r/*/bots/starter/v2",
     "r/*/bots/reader/v2",
-    # the brawler (rules v2: each path comes from gnomod.toml, so these deploy
-    # brawl/v2, brawl/v2, mybots/v2, rooms and moves/v2): rules, ranked scores,
+    # the brawler (rules v3: each path comes from gnomod.toml, so these deploy
+    # brawl/v3, brawl/v3, mybots/v3, rooms/v3 and moves/v3): rules, ranked scores,
     # learned bots, agent rooms, move recipes
     "p/*/brawl",
     "r/*/brawl",

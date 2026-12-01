@@ -22,10 +22,10 @@ import (
 	"strconv"
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ufmt/v0"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v2"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v3"
 )
 
 const (
@@ -62,6 +62,7 @@ type Player struct {
 	Fallback int    // bot that plays when this player misses a round
 	Seal     string // fingerprint of the plan for this round
 	Plan     string // revealed plan for this round
+	LastPlan string // the plan this side revealed last round ("" if its bot played)
 	Thought  string
 	Revealed bool
 	Missed   int    // rounds the fallback bot played
@@ -378,6 +379,10 @@ func play(r *Room) {
 	)
 	for s := 0; s < 2; s++ {
 		p := r.P[s]
+		p.LastPlan = ""
+		if p.Revealed {
+			p.LastPlan = p.Plan
+		}
 		p.Seal, p.Plan, p.Thought, p.Revealed = "", "", "", false
 	}
 	r.Round++

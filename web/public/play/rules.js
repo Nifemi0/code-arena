@@ -14,7 +14,7 @@
   const Hunter = 0, Brawler = 1, Coward = 2, Trickster = 3, Reader = 4;
   const None = 0, Attack = 1, Block = 2, Special = 3, Dodge = 4;
   const Still = 16;
-  const SpecialCD = [40, 80, 40, 56, 40];
+  const SpecialCD = [40, 80, 40, 56, 30];
   const Empty = 0, Wall = 1, Pad = 2, Trap = 3;
   const Shield = 0, Double = 1, Recharge = 2;
   const arenaNames = ["Tavern", "Rooftop", "Scrapyard"];
@@ -761,8 +761,8 @@
   // ---------- smart plans (brawl/plan.gno) ----------
   // A side's moves as plain text, run tick by tick against the live match.
   // See plan.gno for the words. parsePlan returns { plan } or { error }.
-  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60;
-  const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8;
+  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60, GuardReach = 1500;
+  const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8, stepGuard = 9;
   const planDirs = { E: 0, SE: 2, S: 4, SW: 6, W: 8, NW: 10, N: 12, NE: 14 };
   const planButtons = { attack: Attack, block: Block, special: Special, dodge: Dodge };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -794,11 +794,11 @@
   function planNear(s) {
     const dot = s.lastIndexOf(".");
     let whole = s, tenth = "";
-    if (dot >= 0) { whole = s.slice(0, dot); tenth = s.slice(dot + 1); if (tenth.length !== 1) return -1; }
+    if (dot >= 0) { whole = s.slice(0, dot); tenth = s.slice(dot + 1); if (tenth.length !== 1 && tenth.length !== 2) return -1; }
     const w = planNum(whole);
     if (w < 0 || whole.length > 2) return -1;
     let d = w * U;
-    if (tenth !== "") { const v = planNum(tenth); if (v < 0) return -1; d += v * 100; }
+    if (tenth !== "") { let v = planNum(tenth); if (v < 0) return -1; if (tenth.length === 1) v *= 10; d += v * 10; }
     return d < 100 || d > Size * U ? -1 : d;
   }
   function parseStep(f) {
@@ -831,6 +831,12 @@
         if (f.length === 4) { [n, err] = planTicks(f[3]); st.n = n; }
         break;
       }
+      case "guard": {
+        const w = f.length === 2 ? f[1].toLowerCase() : "";
+        if (w !== "on" && w !== "off") return [null, "use guard on or guard off"];
+        st = { kind: stepGuard, n: w === "on" ? 1 : 0 };
+        break;
+      }
       case "if": {
         if (f.length === 5 && f[3] === ":") f = [f[0], f[1], f[2], f[4]];
         if (f.length !== 4 || f[1].toLowerCase() !== "near") return [null, "use if near <squares>: <button>"];
@@ -848,7 +854,7 @@
   class Plan {
     constructor(steps) {
       this.steps = steps; this.i = 0; this.on = false; this.left = 0; this.dir = Still; this.target = -1; this.look = 0;
-      this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.hold = 0; this.slide = 0; this.bot = null;
+      this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.hold = 0; this.slide = 0; this.bot = null; this.guard = false;
     }
     get done() { return this.i >= this.steps.length; }
     // next returns [move, act] for side s this tick; call it once per tick
@@ -858,6 +864,7 @@
       while (this.i < this.steps.length) {
         const st = this.steps[this.i];
         if (!this.on) { this.on = true; this.left = st.n; this.target = -1; this.look = 0; this.hold = 0; this.stuck = 0; }
+        if (st.kind === stepGuard) { this.guard = st.n === 1; this.i++; this.on = false; continue; }
         if (st.kind === stepGoto && this.arrived(g, me, st)) { this.i++; this.on = false; continue; }
         switch (st.kind) {
           case stepRun: this.dir = st.dir; break;
@@ -883,6 +890,10 @@
         move = this.dir;
         if (--this.left <= 0) { this.i++; this.on = false; }
         break;
+      }
+      if (this.guard && act === None && me.Gold > 0 && g.T >= o.AtkCD && g.T >= me.BlockCD) {
+        const dx = o.X - me.X, dy = o.Y - me.Y;
+        if (dx * dx + dy * dy <= GuardReach * GuardReach) act = Block;
       }
       if (move !== Still && abs(me.X - this.lastX) + abs(me.Y - this.lastY) < 60) this.stuck++; else this.stuck = 0;
       this.lastX = me.X; this.lastY = me.Y;
@@ -933,5 +944,5 @@
     parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
     parseProfile, mustProfile, profileString, ProfileBot, versusProfile, specialPays, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
     MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway,
-    parsePlan, Plan, MaxPlan, PlanTicks, GotoTicks, ComboGap, ComboHits, ComboStun, Bounty };
+    parsePlan, Plan, MaxPlan, PlanTicks, GotoTicks, GuardReach, ComboGap, ComboHits, ComboStun, Bounty };
 })(typeof window !== "undefined" ? window : globalThis);

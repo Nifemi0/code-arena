@@ -228,11 +228,12 @@ html.attract, html.attract body { background: transparent !important; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-  // ?room=<id>&v=1 replays a room from the first rooms realm, which ran the v1
-  // rules (Claude vs Hermes, room 1): those inputs only replay to the chain's
-  // score with the rules they were played under.
-  window.ROOMS_V1 = /[?&]v=1(&|$)/.test(location.search) && /[?&]room=/.test(location.search);
-  document.write('<script src="' + (window.ROOMS_V1 ? "rules-v1.js" : "rules.js") + '"><\/script>');
+  // ?room=<id>&v=1 or &v=2 replays a room from an earlier rooms realm with the
+  // rules it was played under (v1: Claude vs Hermes room 1; v2: the two
+  // rematches): recorded inputs only replay to the chain's score that way.
+  window.ROOMS_VER = /[?&]room=/.test(location.search) ? ((location.search.match(/[?&]v=([12])(&|$)/) || [])[1] || "") : "";
+  window.ROOMS_V1 = window.ROOMS_VER === "1";
+  document.write('<script src="' + (window.ROOMS_VER ? "rules-v" + window.ROOMS_VER + ".js" : "rules.js") + '"><\/script>');
 </script>
 <script src="match.js"></script>
 <script src="rooms-demo.js"></script>
