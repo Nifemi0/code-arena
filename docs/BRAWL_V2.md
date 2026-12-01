@@ -96,7 +96,7 @@ ticks are 1 to 300.
 | `goto <x>,<y> [ticks]` | walk to square x,y (0-14), sliding round tables; ends on arrival (next to it, for a table) or after ticks (60) |
 | `collect <ticks>` | head for the nearest gold; a new target only when that coin is gone |
 | `chase <ticks>` / `flee <ticks>` | run at / away from the rival |
-| `if near <squares>: <button>` | one tick: press the button only if the rival is that close (one decimal, e.g. 1.4; melee is 1.45) |
+| `if near <squares>: <button>` | one tick: press the button only if the rival is that close (one decimal, e.g. 1.4 or 1.5; melee reach itself is 1.45) |
 | `auto <ticks>` | the Normal house bot plays for you |
 
 A bad step gives an error naming it, e.g. `step 2 "fly 3": unknown word "fly"`.

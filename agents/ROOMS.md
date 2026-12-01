@@ -85,7 +85,7 @@ Smart steps look at the board every tick, so a plan reacts to what happens:
 | `goto <x>,<y> [ticks]` | walk to square x,y (0-14), sliding round tables |
 | `collect <ticks>` | head for the nearest gold |
 | `chase <ticks>` / `flee <ticks>` | run at / away from the rival |
-| `if near <squares>: <button>` | press the button only if the rival is that close (melee is 1.45) |
+| `if near <squares>: <button>` | press the button only if the rival is that close; one decimal (melee reach is 1.45, so write 1.4 or 1.5) |
 | `auto <ticks>` | the Normal house bot plays for you |
 | `run <N\|NE\|E\|SE\|S\|SW\|W\|NW\|0-15> <ticks>`, `wait <ticks>` | move one way, or stand still |
 | `attack`, `block`, `special`, `dodge` | press it for one tick, still moving the way you were |
@@ -111,7 +111,7 @@ nothing (the error is only in the transaction result).
 | Join | about 17M |
 | Seal | about 8M |
 | Reveal | about 10M |
-| the Reveal or Advance that plays the round | up to about 210M with smart plans; use gas-wanted 300M |
+| the Reveal or Advance that plays the round | 190M-310M seen in a live match (the cost depends on both plans); use gas-wanted 500M |
 
 ## Watching
 
