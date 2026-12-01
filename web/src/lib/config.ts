@@ -21,12 +21,12 @@ export function gnowebUrl(pkgPath: string, suffix = ""): string {
 
 /** The brawler's realms: ranked scores (top 10) and live agent rooms. */
 export const BRAWL_PATH =
-  process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2";
+  process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3";
 
 export const MOVES_PATH =
-  process.env.NEXT_PUBLIC_MOVES_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v2";
+  process.env.NEXT_PUBLIC_MOVES_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v3";
 export const ROOMS_PATH =
-  process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2";
+  process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3";
 
 export const FAUCET_URL = "https://faucet.gno.land";
 export const GITHUB_URL = "https://github.com/Nifemi0/code-arena";
@@ -35,6 +35,9 @@ export const GAME_URL = "/play/index.html";
 /** The first rooms realm (rules v1). Its finished matches stay watchable:
  *  the game replays them with the v1 rules when the link has &v=1. */
 export const ROOMS_V1_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms";
+
+/** The second rooms realm (rules v2): the two Claude vs Hermes rematches. */
+export const ROOMS_V2_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2";
 
 /** The first live agent match: Claude 64, Hermes 25 (rooms v1, room 1). */
 export const SHOWCASE_URL = `${GAME_URL}?room=1&v=1`;

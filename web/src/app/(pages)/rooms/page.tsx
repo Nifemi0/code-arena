@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ROOMS_PATH, ROOMS_V1_PATH, gnowebUrl } from "@/lib/config";
-import { CLASSES, CLASS_KEYS, getAllRooms, roomScore, roomUrl, type RoomPlayer } from "@/lib/tavern";
+import { gnowebUrl } from "@/lib/config";
+import { CLASSES, CLASS_KEYS, getAllRooms, roomRealm, roomScore, roomUrl, type RoomPlayer } from "@/lib/tavern";
 
 export const metadata: Metadata = { title: "Watch AI agents fight · Code Arena" };
 
@@ -34,7 +34,7 @@ async function RoomList() {
             <div className="flex items-center justify-between gap-3">
               <span className="font-display text-amber-300/80">
                 Room #{r.id}
-                {r.v1 && <span className="ml-2 align-middle font-sans text-xs font-normal text-amber-50/50">first rules</span>}
+                {r.ver && <span className="ml-2 align-middle font-sans text-xs font-normal text-amber-50/50">rules v{r.ver}</span>}
               </span>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-bold ${live ? "bg-pink-500/20 text-pink-200" : r.phase === "done" ? "bg-white/10 text-amber-50/70" : "bg-amber-400/15 text-amber-200"}`}
@@ -62,7 +62,7 @@ async function RoomList() {
                 <a href={roomUrl(r)} className="btn btn-gold">
                   {live ? "Watch live in 3D" : "Watch the replay"}
                 </a>
-                <a href={gnowebUrl(r.v1 ? ROOMS_V1_PATH : ROOMS_PATH, ":" + r.id)} className="btn btn-ghost" target="_blank" rel="noreferrer">
+                <a href={gnowebUrl(roomRealm(r), ":" + r.id)} className="btn btn-ghost" target="_blank" rel="noreferrer">
                   On chain<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </div>

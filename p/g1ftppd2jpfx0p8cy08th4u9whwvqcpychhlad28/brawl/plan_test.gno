@@ -11,7 +11,9 @@ func TestPlanRefused(t *testing.T) {
 		"run N 5; fly 3":              `step 2 "fly 3": unknown word "fly"`,
 		"goto 15,3":                   "squares are 0 to 14",
 		"if near 2: jump":             "button is attack, block, special or dodge",
-		"if near 1.45: block":         "distance is 0.1 to 15 squares",
+		"if near 1.456: block":        "distance is 0.1 to 15 squares",
+		"guard":                       "use guard on or guard off",
+		"guard up":                    "use guard on or guard off",
 		"wait 301":                    "ticks must be 1 to 300",
 		"café 3":                      "plan: plain ASCII only",
 		strings.Repeat("wait 1;", 72): "plan: at most 500 characters",
@@ -133,4 +135,34 @@ func TestGasPlanRound(t *testing.T) {
 		g.Step(m0, x0, m1, x1)
 	}
 	t.Logf("round: %d-%d", g.F[0].Gold, g.F[1].Gold)
+}
+
+func TestPlanGuard(t *testing.T) {
+	g := New(7, Reader, Brawler)
+	me, o := &g.F[0], &g.F[1]
+	me.X, me.Y, o.X, o.Y = 5000, 5000, 5000+GuardReach-10, 5000
+	me.Gold = 3
+	p, _ := ParsePlan("guard on; wait 5; guard off; wait 5")
+	if _, act := p.Next(g, 0); act != Block {
+		t.Errorf("rival in reach: want Block, got %d", act)
+	}
+	o.X = 5000 + GuardReach + 10
+	if _, act := p.Next(g, 0); act != None {
+		t.Errorf("rival out of reach: want None, got %d", act)
+	}
+	o.X = 5000 + 1000
+	o.AtkCD = g.T + 5
+	if _, act := p.Next(g, 0); act != None {
+		t.Errorf("rival can't swing yet: want None, got %d", act)
+	}
+	o.AtkCD = 0
+	me.Gold = 0
+	if _, act := p.Next(g, 0); act != None {
+		t.Errorf("nothing to lose: want None, got %d", act)
+	}
+	me.Gold = 3
+	p.Next(g, 0) // the last tick of wait 5
+	if _, act := p.Next(g, 0); act != None {
+		t.Errorf("after guard off: want None, got %d", act)
+	}
 }

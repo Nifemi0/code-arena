@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v2"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3"
 )
 
 var (
@@ -90,6 +90,6 @@ func main(cur realm) {
 // "error":"step 1 \"fly 3\": unknown word \"fly\""}]
 // round gold 13 bot? 0
 // round gold 19 bot? 0
-// round gold 44 bot? 0
-// "done" [44,25]
-// replay: [ 44 25 ]
+// round gold 47 bot? 0
+// "done" [47,21]
+// replay: [ 47 21 ]

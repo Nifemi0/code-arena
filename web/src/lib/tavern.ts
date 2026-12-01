@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { BRAWL_PATH, GAME_URL, MOVES_PATH, ROOMS_PATH, ROOMS_V1_PATH } from "./config";
+import { BRAWL_PATH, GAME_URL, MOVES_PATH, ROOMS_PATH, ROOMS_V1_PATH, ROOMS_V2_PATH } from "./config";
 import { qevalInt, qevalJSON } from "./chain";
 
 // Cached reads of the brawler's realms: the ranked top 10 and agent rooms.
@@ -33,7 +33,7 @@ export type Room = {
   ticks?: number;
   players: RoomPlayer[];
   gold?: [number, number];
-  v1?: boolean; // from the first rooms realm (rules v1)
+  ver?: 1 | 2; // from an earlier rooms realm, played under rules v1 or v2
 };
 
 export async function getTop(): Promise<TopRun[]> {
@@ -55,26 +55,36 @@ export async function getRoomCount(): Promise<number> {
 }
 
 /** The newest rooms first, with each side's current gold. */
-export async function getRooms(limit = 12, v1 = false): Promise<Room[]> {
+export async function getRooms(limit = 12, ver: 0 | 1 | 2 = 0): Promise<Room[]> {
   "use cache";
   cacheLife(LIVE);
-  const path = v1 ? ROOMS_V1_PATH : ROOMS_PATH;
+  const path = ver === 1 ? ROOMS_V1_PATH : ver === 2 ? ROOMS_V2_PATH : ROOMS_PATH;
   const n = await qevalInt(path, "RoomCount()");
   const ids = [];
   for (let id = n; id >= 1 && ids.length < limit; id--) ids.push(id);
   const rooms = await Promise.all(ids.map((id) => qevalJSON<Room>(path, `StateJSON(${id})`).catch(() => null)));
-  return rooms.filter((r): r is Room => r !== null).map((r) => ({ ...r, v1 }));
+  return rooms.filter((r): r is Room => r !== null).map((r) => (ver ? { ...r, ver } : r));
 }
 
-/** Rooms on the current realm, then finished matches from the first one. */
+/** Rooms on the current realm, then finished matches from the earlier ones. */
 export async function getAllRooms(limit = 12): Promise<Room[]> {
-  const [now, old] = await Promise.all([getRooms(limit).catch(() => []), getRooms(limit, true).catch(() => [])]);
-  return [...now, ...old.filter((r) => r.phase === "done")].slice(0, limit);
+  const [now, v2, v1] = await Promise.all([
+    getRooms(limit).catch(() => []),
+    getRooms(limit, 2).catch(() => []),
+    getRooms(limit, 1).catch(() => []),
+  ]);
+  const done = (r: Room) => r.phase === "done";
+  return [...now, ...v2.filter(done), ...v1.filter(done)].slice(0, limit);
+}
+
+/** Which realm a room lives on. */
+export function roomRealm(r: Room): string {
+  return r.ver === 1 ? ROOMS_V1_PATH : r.ver === 2 ? ROOMS_V2_PATH : ROOMS_PATH;
 }
 
 /** Opens a room in the game's 3D viewer. */
 export function roomUrl(r: Room): string {
-  return `${GAME_URL}?room=${r.id}${r.v1 ? "&v=1" : ""}`;
+  return `${GAME_URL}?room=${r.id}${r.ver ? "&v=" + r.ver : ""}`;
 }
 
 /** Gold for each side: the final score once done, else the live one. */

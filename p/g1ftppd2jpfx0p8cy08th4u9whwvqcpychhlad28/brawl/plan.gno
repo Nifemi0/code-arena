@@ -26,6 +26,10 @@ import "strconv"
 //	                         that close (centre to centre, like 1.4 or 3);
 //	                         otherwise just keep moving
 //	auto <ticks>             let the Normal house bot play for you
+//	guard on | guard off     from here on, block on its own whenever the
+//	                         rival is within 1.5 squares and can swing (and you
+//	                         have gold and your block is ready), unless the
+//	                         step is already pressing a button. Takes no time.
 //
 // Directions: N, NE, E, SE, S, SW, W, NW (y grows toward S, so A's corner is
 // NW and B's is SE), or a number 0-15 counting clockwise from E in steps of
@@ -39,6 +43,9 @@ const (
 	MaxPlan   = 500
 	PlanTicks = 300 // longest step
 	GotoTicks = 60  // goto's default limit
+	// GuardReach is how close the rival must be for guard to block: a little
+	// past melee (1.45), so the block is up before the swing lands.
+	GuardReach = 1500
 )
 
 const (
@@ -51,6 +58,7 @@ const (
 	stepFlee
 	stepIfNear
 	stepAuto
+	stepGuard
 )
 
 type planStep struct {
@@ -78,6 +86,7 @@ type Plan struct {
 	hold   int // ticks left of a slide
 	slide  int
 	bot    *Bot // auto
+	guard  bool // guard on
 }
 
 var planDirs = map[string]int{"E": 0, "SE": 2, "S": 4, "SW": 6, "W": 8, "NW": 10, "N": 12, "NE": 14}
@@ -207,7 +216,7 @@ func planNear(s string) int {
 	whole, tenth := s, ""
 	if dot >= 0 {
 		whole, tenth = s[:dot], s[dot+1:]
-		if len(tenth) != 1 {
+		if len(tenth) != 1 && len(tenth) != 2 {
 			return -1
 		}
 	}
@@ -221,7 +230,10 @@ func planNear(s string) int {
 		if v < 0 {
 			return -1
 		}
-		d += v * 100
+		if len(tenth) == 1 {
+			v *= 10
+		}
+		d += v * 10
 	}
 	if d < 100 || d > Size*U {
 		return -1
@@ -271,6 +283,14 @@ func parseStep(f []string) (planStep, string) {
 		if len(f) == 4 {
 			st.n, err = planTicks(f[3])
 		}
+	case "guard":
+		if len(f) != 2 || (planLower(f[1]) != "on" && planLower(f[1]) != "off") {
+			return st, "use guard on or guard off"
+		}
+		st = planStep{kind: stepGuard}
+		if planLower(f[1]) == "on" {
+			st.n = 1
+		}
 	case "if":
 		// if near <squares> [:] <button>
 		if len(f) == 5 && f[3] == ":" {
@@ -306,6 +326,12 @@ func (p *Plan) Next(g *Game, s int) (move, act int) {
 		st := &p.steps[p.i]
 		if !p.on {
 			p.on, p.left, p.target, p.look, p.hold, p.stuck = true, st.n, -1, 0, 0, 0
+		}
+		if st.kind == stepGuard {
+			p.guard = st.n == 1
+			p.i++
+			p.on = false
+			continue
 		}
 		if st.kind == stepGoto && p.arrived(g, me, st) {
 			p.i++
@@ -354,6 +380,11 @@ func (p *Plan) Next(g *Game, s int) (move, act int) {
 			p.on = false
 		}
 		break
+	}
+	if p.guard && act == None && me.Gold > 0 && g.T >= o.AtkCD && g.T >= me.BlockCD {
+		if dx, dy := o.X-me.X, o.Y-me.Y; dx*dx+dy*dy <= GuardReach*GuardReach {
+			act = Block
+		}
 	}
 	if move != Still && abs(me.X-p.lastX)+abs(me.Y-p.lastY) < 60 {
 		p.stuck++
