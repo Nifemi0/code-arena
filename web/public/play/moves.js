@@ -67,7 +67,7 @@
 
   // ---- published moves, read straight from the moves realm ----
   const RPC = "https://rpc.onyx.testnets.gno.land:443";
-  const MOVES = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v3";
+  const MOVES = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v4";
   async function qeval(expr) {
     const res = await fetch(RPC, {
       method: "POST", headers: { "Content-Type": "application/json" },

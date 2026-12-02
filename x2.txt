@@ -1,0 +1,12 @@
+row style win % vs col style, all class pairs, 5 seeds
+                     auto+coll          none         guard        strike       none+sp      guard+sp     strike+sp  strike+chase           mix
+auto+coll                  68%           92%          100%           36%           63%           70%           26%          100%           90%
+none                        4%           40%          100%           20%           24%          100%            4%            0%           60%
+guard                       0%            0%           40%           40%            0%           26%           56%           20%            0%
+strike                     82%          100%           60%           80%           66%           28%            4%          100%           80%
+none+sp                    47%           86%          100%           48%           73%          100%           28%           92%           92%
+guard+sp                   26%            0%           94%           74%            0%           64%           80%           88%           68%
+strike+sp                  78%           96%           42%           98%           72%           36%           69%          100%           70%
+strike+chase                4%           80%           40%            0%           22%           16%            0%           60%            0%
+mix                        16%           30%           20%           60%            4%           40%           28%          100%           60%
+avg vs field: {"auto+coll":72,"none":39,"guard":18,"strike":65,"none+sp":74,"guard+sp":54,"strike+sp":74,"strike+chase":20,"mix":37}

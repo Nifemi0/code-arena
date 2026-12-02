@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v4"
 )
 
 var (
@@ -47,14 +47,14 @@ func main(cur realm) {
 	as(cur, bob)
 	rooms.Join(cross(cur), id, "Bob", rules.Brawler, rules.Normal)
 
-	pv := rooms.PlanPreview(id, 0, "goto 7,7; collect 200 || chase 100; if near 1.4: attack; auto 100 || fly 3")
+	pv := rooms.PlanPreview(id, 0, "goto 7,7; collect 200 || chase 100; if near 1.4: attack; auto 60 || fly 3")
 	println("previews:", strings.Count(pv, `"gain"`), "ok,", strings.Count(pv, `"error"`), "error")
 	println(pv[strings.Index(pv, `"error":`):])
 
 	plans := [3][2]string{
-		{"goto 7,7; collect 200", "chase 120; if near 1.4: attack; auto 120"},
+		{"goto 7,7; collect 200", "chase 120; if near 1.4: attack; auto 60; collect 60"},
 		{"collect 150; special; flee 60", "goto 3,3 80; collect 160"},
-		{"auto 240", "chase 60; if near 1.4: special; collect 180"},
+		{"auto 60; collect 180", "chase 60; if near 1.4: special; collect 180"},
 	}
 	for _, p := range plans {
 		as(cur, alice)
@@ -88,8 +88,8 @@ func main(cur realm) {
 // Output:
 // previews: 2 ok, 1 error
 // "error":"step 1 \"fly 3\": unknown word \"fly\""}]
-// round gold 13 bot? 0
-// round gold 19 bot? 0
-// round gold 47 bot? 0
-// "done" [47,21]
-// replay: [ 47 21 ]
+// round gold 15 bot? 0
+// round gold 24 bot? 0
+// round gold 40 bot? 0
+// "done" [40,27]
+// replay: [ 40 27 ]

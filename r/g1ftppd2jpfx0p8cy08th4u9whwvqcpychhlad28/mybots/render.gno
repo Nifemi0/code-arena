@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4"
 )
 
 var classNames = [5]string{"Hunter", "Brawler", "Coward", "Trickster", "Reader"}

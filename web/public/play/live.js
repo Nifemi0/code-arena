@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const RPC = "https://rpc.onyx.testnets.gno.land:443";
-  const REALM = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms" + ({ "1": "", "2": "/v2" }[root.ROOMS_VER] ?? "/v3");
+  const REALM = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms" + ({ "1": "", "2": "/v2", "3": "/v3" }[root.ROOMS_VER] ?? "/v4");
 
   async function qeval(expr) {
     const data = btoa(REALM + "." + expr);

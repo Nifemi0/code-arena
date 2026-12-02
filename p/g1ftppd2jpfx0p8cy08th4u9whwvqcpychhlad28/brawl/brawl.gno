@@ -29,7 +29,9 @@ const (
 	Rad    = 380 // fighter radius
 	Melee  = 1450
 	Long   = 5000
-	Magnet = 4 // squares
+	Magnet = 5 // squares
+
+	ParryGold = 3 // coins a parry takes
 
 	StartCoins = 15
 	MaxCoins   = 22
@@ -75,7 +77,7 @@ const (
 // Still means no movement this tick; 0..15 are directions.
 const Still = 16
 
-var SpecialCD = [5]int{40, 80, 40, 56, 30}
+var SpecialCD = [5]int{46, 60, 30, 84, 24}
 
 // Arenas are drawn by hand. Each list holds one square of every mirrored
 // pair as x, y; its twin sits at (14-x, 14-y).
@@ -747,7 +749,7 @@ func (g *Game) act(s, dir, action int) {
 		}
 		if oBlocks { // parried: the blocker takes a coin straight from you
 			me.Combo = 0
-			g.steal(1-s, 1)
+			g.steal(1-s, ParryGold)
 			me.StunT = t + 5
 			me.AtkCD = t + 9
 		} else {

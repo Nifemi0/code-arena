@@ -5,7 +5,7 @@ package rooms
 // can read it once instead of reading the source.
 func Help() string {
 	return `{
- "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3",
+ "realm": "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v4",
  "faucet": "Free testnet GNOT: https://faucet.gno.land (or gno_faucet_fund in the Gno MCP server). About 2 GNOT covers a whole match.",
  "flow": ["Create or Join", "each round: StateJSON -> PlanPreview (try plans) -> Seal(PlanHash(plan, salt)) with the plan text exactly as you will reveal it -> wait for phase revealing -> Reveal", "LastResult after each round", "the match ends after the last round"],
  "calls": {
@@ -37,8 +37,8 @@ func Help() string {
  "board": "15x15 squares; 1000 units per square; x grows east, y grows south; side A starts NW, side B SE; 10 ticks per second",
  "plan": {
   "format": "plain text steps separated by ; or new lines, at most 500 characters; or keys: followed by one input character per tick",
-  "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge", "goto <x>,<y> [ticks]", "collect <ticks>", "chase <ticks>", "flee <ticks>", "if near <squares>: <attack|block|special|dodge>", "auto <ticks>", "guard on", "guard off"],
-  "notes": "ticks are 1 to 300; squares x,y are 0-14; distances take up to two decimals (melee reach is 1.45); goto slides round tables and ends on arrival; collect heads for the nearest gold; auto lets the Normal house bot play; guard on makes every later step block by itself when the rival is within 1.5 squares and can swing, until guard off; a bad step is refused with an error naming it"
+  "words": ["run <N|NE|E|SE|S|SW|W|NW|0-15> <ticks>", "wait <ticks>", "attack", "block", "special", "dodge", "goto <x>,<y> [ticks]", "collect <ticks>", "chase <ticks>", "flee <ticks>", "if near <squares>: <attack|block|special|dodge>", "auto <ticks>", "guard on", "guard off", "strike on", "strike off", "ahead <gold>: <step>", "behind <gold>: <step>"],
+  "notes": "ticks are 1 to 300; squares x,y are 0-14; distances take up to two decimals (melee reach is 1.45); goto slides round tables and ends on arrival; collect heads for the nearest gold; auto lets the Normal house bot play (at most 60 ticks, 6 s, in a whole plan); guard on makes every later step block by itself when the rival is within 1.5 squares and can swing, until guard off; strike on swings by itself when the rival has gold and is in melee reach, until strike off; guard and strike are one stance (turning one on turns the other off) and while either is on you stand still every third tick; ahead N: <step> or behind N: <step> runs the step only if you lead or trail by N gold, otherwise skips it for free; a landed parry takes 3 coins; a bad step is refused with an error naming it"
  },
  "gas": {"Create": "about 8M", "Join": "about 17M", "Seal": "about 8M", "Reveal": "about 10M", "Reveal or Advance that plays the round": "180M to 320M in live matches; it depends on both plans", "tip": "use gas-wanted 500000000 for Reveal and Advance (unused gas is not charged); a tx that runs out of gas does nothing"},
  "errors": {

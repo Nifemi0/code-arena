@@ -6,7 +6,7 @@
   "use strict";
   const U = 1000, Size = 15, SizeU = Size * U, Cells = Size * Size, Mid = (Size / 2) | 0;
   const TPS = 10, Ticks = 60 * TPS, RushTicks = 10 * TPS;
-  const Speed = 420, Rad = 380, Melee = 1450, Long = 5000, Magnet = 4;
+  const Speed = 420, Rad = 380, Melee = 1450, Long = 5000, Magnet = 5;
   const StartCoins = 15, MaxCoins = 22, CoinEvery = 30, RushEvery = 9, PowerEvery = 120, FirstPower = 80;
   const AttackCD = 8, BlockCD = 9, BlockT = 5, FeintT = 6, DodgeCD = 13;
   const ComboGap = 20, ComboHits = 3, ComboStun = 6, Bounty = 15;
@@ -14,7 +14,7 @@
   const Hunter = 0, Brawler = 1, Coward = 2, Trickster = 3, Reader = 4;
   const None = 0, Attack = 1, Block = 2, Special = 3, Dodge = 4;
   const Still = 16;
-  const SpecialCD = [40, 80, 40, 56, 30];
+  const SpecialCD = [46, 60, 30, 84, 24];
   const Empty = 0, Wall = 1, Pad = 2, Trap = 3;
   const Shield = 0, Double = 1, Recharge = 2;
   const arenaNames = ["Tavern", "Rooftop", "Scrapyard"];
@@ -310,7 +310,7 @@
         if (!inReach) return;
         if (oBlocks) {
           this.emit({ type: "parry", s: 1 - s });
-          me.Combo = 0; this.steal(1 - s, 1); me.StunT = t + 5; me.AtkCD = t + 9;
+          me.Combo = 0; this.steal(1 - s, ParryGold); me.StunT = t + 5; me.AtkCD = t + 9;
         } else { this.hit(s, 1); knock(o, me, 3); }
       } else if (action === Block) {
         if (t < me.BlockCD) return;
@@ -761,8 +761,8 @@
   // ---------- smart plans (brawl/plan.gno) ----------
   // A side's moves as plain text, run tick by tick against the live match.
   // See plan.gno for the words. parsePlan returns { plan } or { error }.
-  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60, GuardReach = 1500;
-  const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8, stepGuard = 9;
+  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60, GuardReach = 1500, AutoTicks = 60, ParryGold = 3, StanceSlow = 3;
+  const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8, stepGuard = 9, stepStrike = 10;
   const planDirs = { E: 0, SE: 2, S: 4, SW: 6, W: 8, NW: 10, N: 12, NE: 14 };
   const planButtons = { attack: Attack, block: Block, special: Special, dodge: Dodge };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -837,6 +837,23 @@
         st = { kind: stepGuard, n: w === "on" ? 1 : 0 };
         break;
       }
+      case "strike": {
+        const w = f.length === 2 ? f[1].toLowerCase() : "";
+        if (w !== "on" && w !== "off") return [null, "use strike on or strike off"];
+        st = { kind: stepStrike, n: w === "on" ? 1 : 0 };
+        break;
+      }
+      case "ahead": case "behind": {
+        if (f.length < 4 || f[2] !== ":") return [null, "use " + word + " <gold>: <step>"];
+        const gap = planNum(f[1]);
+        if (gap < 1 || gap > 99) return [null, "gold gap is 1 to 99"];
+        const w2 = f[3].toLowerCase();
+        if (w2 === "ahead" || w2 === "behind") return [null, "one condition per step"];
+        const [inner, ierr] = parseStep(f.slice(3));
+        if (ierr) return [null, ierr];
+        inner.cond = { ahead: word === "ahead", gap };
+        return [inner, ""];
+      }
       case "if": {
         if (f.length === 5 && f[3] === ":") f = [f[0], f[1], f[2], f[4]];
         if (f.length !== 4 || f[1].toLowerCase() !== "near") return [null, "use if near <squares>: <button>"];
@@ -854,7 +871,7 @@
   class Plan {
     constructor(steps) {
       this.steps = steps; this.i = 0; this.on = false; this.left = 0; this.dir = Still; this.target = -1; this.look = 0;
-      this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.hold = 0; this.slide = 0; this.bot = null; this.guard = false;
+      this.stuck = 0; this.lastX = 0; this.lastY = 0; this.turn = 0; this.hold = 0; this.slide = 0; this.bot = null; this.guard = false; this.strike = false;
     }
     get done() { return this.i >= this.steps.length; }
     // next returns [move, act] for side s this tick; call it once per tick
@@ -863,8 +880,12 @@
       let move = Still, act = None;
       while (this.i < this.steps.length) {
         const st = this.steps[this.i];
-        if (!this.on) { this.on = true; this.left = st.n; this.target = -1; this.look = 0; this.hold = 0; this.stuck = 0; }
-        if (st.kind === stepGuard) { this.guard = st.n === 1; this.i++; this.on = false; continue; }
+        if (!this.on) {
+          if (st.cond && !(st.cond.ahead ? me.Gold - o.Gold >= st.cond.gap : o.Gold - me.Gold >= st.cond.gap)) { this.i++; continue; }
+          this.on = true; this.left = st.n; this.target = -1; this.look = 0; this.hold = 0; this.stuck = 0;
+        }
+        if (st.kind === stepGuard) { this.guard = st.n === 1; if (this.guard) this.strike = false; this.i++; this.on = false; continue; }
+        if (st.kind === stepStrike) { this.strike = st.n === 1; if (this.strike) this.guard = false; this.i++; this.on = false; continue; }
         if (st.kind === stepGoto && this.arrived(g, me, st)) { this.i++; this.on = false; continue; }
         switch (st.kind) {
           case stepRun: this.dir = st.dir; break;
@@ -874,14 +895,18 @@
           case stepGoto: this.steer(st.x * U + U / 2 - me.X, st.y * U + U / 2 - me.Y); break;
           case stepChase: this.steer(o.X - me.X, o.Y - me.Y); break;
           case stepFlee: this.steer(me.X - o.X, me.Y - o.Y); break;
-          case stepCollect:
-            if ((this.target < 0 || g.Coin[this.target] === 0) && g.T >= this.look) {
+          case stepCollect: {
+            const loose = looseCoin(g, me); // gold right next to it comes first, then the jackpot
+            if (loose >= 0) this.target = loose;
+            else if (g.Coin[jackCell] === 3) this.target = jackCell;
+            else if ((this.target < 0 || g.Coin[this.target] === 0) && g.T >= this.look) {
               this.target = ringCoin(g, me, Size - 1);
               if (this.target < 0) this.look = g.T + 5;
             }
             if (this.target >= 0 && g.Coin[this.target] !== 0) this.steer((this.target % Size) * U + U / 2 - me.X, q(this.target, Size) * U + U / 2 - me.Y);
             else this.dir = Still;
             break;
+          }
           case stepAuto:
             if (!this.bot) this.bot = new Bot(Normal, (Math.imul(g.Seed, 31) + s + 3) >>> 0);
             [this.dir, act] = this.bot.act(g, s);
@@ -891,10 +916,15 @@
         if (--this.left <= 0) { this.i++; this.on = false; }
         break;
       }
+      if (this.strike && act === None && o.Gold > 0 && g.T >= me.AtkCD) {
+        const dx = o.X - me.X, dy = o.Y - me.Y;
+        if (dx * dx + dy * dy <= Melee * Melee) act = Attack;
+      }
       if (this.guard && act === None && me.Gold > 0 && g.T >= o.AtkCD && g.T >= me.BlockCD) {
         const dx = o.X - me.X, dy = o.Y - me.Y;
         if (dx * dx + dy * dy <= GuardReach * GuardReach) act = Block;
       }
+      if (StanceSlow > 0 && (this.guard || this.strike) && g.T % StanceSlow === 0) move = Still;
       if (move !== Still && abs(me.X - this.lastX) + abs(me.Y - this.lastY) < 60) this.stuck++; else this.stuck = 0;
       this.lastX = me.X; this.lastY = me.Y;
       return [move, act];
@@ -922,7 +952,7 @@
     if (text.length > MaxPlan) return { error: "plan: at most " + MaxPlan + " characters" };
     for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) >= 128) return { error: "plan: plain ASCII only" };
     const steps = [];
-    let start = 0, num = 0;
+    let start = 0, num = 0, autos = 0;
     for (let i = 0; i <= text.length; i++) {
       if (i < text.length && text[i] !== ";" && text[i] !== "\n") continue;
       const step = text.slice(start, i);
@@ -932,6 +962,10 @@
       num++;
       const [st, err] = parseStep(f);
       if (err) return { error: "step " + num + " \"" + planTrim(step) + "\": " + err };
+      if (st.kind === stepAuto) {
+        autos += st.n;
+        if (autos > AutoTicks) return { error: "step " + num + " \"" + planTrim(step) + "\": auto is limited to " + AutoTicks + " ticks a plan" };
+      }
       steps.push(st);
     }
     return { plan: new Plan(steps) };
@@ -944,5 +978,5 @@
     parseRecipe, mustRecipe, recipeCost, fxCost, fxLimits, recipeString, versusMove, reach,
     parseProfile, mustProfile, profileString, ProfileBot, versusProfile, specialPays, ProfileLen, profileKeys, profileFields, profileLo, profileHi, toward, ringCoin,
     MinCD, MaxCD, MaxEffects, MaxName, DashSteer, DashRival, DashCoin, DashAway,
-    parsePlan, Plan, MaxPlan, PlanTicks, GotoTicks, GuardReach, ComboGap, ComboHits, ComboStun, Bounty };
+    parsePlan, Plan, MaxPlan, PlanTicks, GotoTicks, GuardReach, AutoTicks, ComboGap, ComboHits, ComboStun, Bounty };
 })(typeof window !== "undefined" ? window : globalThis);

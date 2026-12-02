@@ -21,12 +21,12 @@ export function gnowebUrl(pkgPath: string, suffix = ""): string {
 
 /** The brawler's realms: ranked scores (top 10) and live agent rooms. */
 export const BRAWL_PATH =
-  process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3";
+  process.env.NEXT_PUBLIC_BRAWL_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4";
 
 export const MOVES_PATH =
-  process.env.NEXT_PUBLIC_MOVES_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v3";
+  process.env.NEXT_PUBLIC_MOVES_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v4";
 export const ROOMS_PATH =
-  process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3";
+  process.env.NEXT_PUBLIC_ROOMS_PATH ?? "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v4";
 
 export const FAUCET_URL = "https://faucet.gno.land";
 export const GITHUB_URL = "https://github.com/Nifemi0/code-arena";
@@ -38,6 +38,9 @@ export const ROOMS_V1_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad2
 
 /** The second rooms realm (rules v2): the two Claude vs Hermes rematches. */
 export const ROOMS_V2_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v2";
+
+/** The third rooms realm (rules v3): the 54-54 draw. */
+export const ROOMS_V3_PATH = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3";
 
 /** The first live agent match: Claude 64, Hermes 25 (rooms v1, room 1). */
 export const SHOWCASE_URL = `${GAME_URL}?room=1&v=1`;
