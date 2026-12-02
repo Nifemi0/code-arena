@@ -6,9 +6,9 @@
 //
 //  1. Anchor: every 10 seconds (100 ticks) each player sends one hash that
 //     covers all of their inputs so far (see AnchorHash). An anchor can only
-//     land once enough blocks have passed since the match started, so a
-//     player cannot commit a whole match at the start. A hash shows nothing
-//     about the inputs, so the rival cannot copy them.
+//     land inside a short window after its time, so a player can neither
+//     commit a whole match at the start nor wait and rewrite. A hash shows
+//     nothing about the inputs, so the rival cannot copy them.
 //  2. Submit: afterwards each player sends their full input log. The chain
 //     checks it hashes to the anchors the player sent during the match, then
 //     replays both logs on the brawl rules and records the score.
@@ -36,7 +36,8 @@ const (
 	AnchorBlocks = 2   // blocks that must pass per anchor (testnet blocks are about 4 s)
 	MinSeconds   = 60
 	MaxSeconds   = 180
-	Grace        = 150 // blocks after the last anchor can land, to anchor and submit
+	AnchorSlack  = 10  // blocks an anchor may land after its time (about 40 s)
+	Grace        = 150 // blocks after the last anchor window, to submit
 	MaxName      = 20
 )
 
@@ -168,9 +169,11 @@ func AnchorHash(prev, chunk string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Anchor sends your next hash. Anchor k cannot land before block
-// start + 2k, so you cannot commit a whole match in advance, and nobody can
-// anchor after the deadline.
+// Anchor sends your next hash. Anchor k must land in the window from block
+// start + 2k to start + 2k + AnchorSlack: not earlier, so you cannot commit a
+// whole match in advance, and not later, so you cannot wait to see the
+// rival's moves before committing yours. An anchor that misses its window
+// can never be sent, and the match is then forfeit.
 func Anchor(cur realm, id int, hash string) {
 	m := mustMatch(id)
 	if m.Phase != Playing {
@@ -186,11 +189,12 @@ func Anchor(cur realm, id int, hash string) {
 		panic("every anchor is already in")
 	}
 	h := height()
-	if h > m.Deadline {
-		panic("too late: the match has passed its deadline")
+	due := m.Start + int64(k*AnchorBlocks)
+	if h < due {
+		panic("too early for anchor " + strconv.Itoa(k) + ": it lands at block " + strconv.Itoa(int(due)))
 	}
-	if h < m.Start+int64(k*AnchorBlocks) {
-		panic("too early for anchor " + strconv.Itoa(k) + ": it lands at block " + strconv.Itoa(int(m.Start)+k*AnchorBlocks))
+	if h > due+AnchorSlack {
+		panic("too late for anchor " + strconv.Itoa(k) + ": it had to land by block " + strconv.Itoa(int(due)+AnchorSlack))
 	}
 	p.Anchors = append(p.Anchors, hash)
 	p.AnchorAt = append(p.AnchorAt, h)

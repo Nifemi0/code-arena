@@ -81,6 +81,15 @@ func main(cur realm) {
 	}
 	println("anchors:", field(live.StateJSON(id), "players") != "")
 
+	// a late anchor is refused too: a second match where bob waits too long
+	as(cur, alice)
+	idL := live.Create(cross(cur), "Alice", rules.Brawler, 60)
+	as(cur, bob)
+	live.Join(cross(cur), idL, "Bob", rules.Coward)
+	testing.SkipHeights(2 + live.AnchorSlack + 1)
+	println("late anchor refused:", revive(func() { live.Anchor(cross(cur), idL, ca[0]) }) != nil)
+	as(cur, bob)
+
 	// bob tries to rewrite one tick of his log after seeing alice's
 	forged := []byte(lb)
 	if forged[300] == 'A' {
@@ -132,6 +141,7 @@ func main(cur realm) {
 // Output:
 // early anchor refused: true
 // anchors: true
+// late anchor refused: true
 // doctored log refused: true
 // short log refused: true
 // phase: "done" gold: [35,14]
