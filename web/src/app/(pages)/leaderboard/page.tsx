@@ -18,7 +18,7 @@ async function Board() {
     return (
       <div className="sign p-8 text-center">
         <p className="font-display text-2xl">The board is empty.</p>
-        <p className="mt-2 text-amber-50/70">Beat the Hard bot and your run could be the first one the chain checks.</p>
+        <p className="mt-2 text-amber-50/70">Beat the Hard bot, then press Post to the Top 10 on the result screen. Your run could be the first one the chain checks.</p>
         <a href={GAME_URL} className="btn btn-gold mt-6">
           Play a ranked run
         </a>
@@ -70,7 +70,8 @@ export default function LeaderboardPage() {
           score goes up here, so a made-up score is refused.
         </p>
         <p className="mt-3 text-amber-50/70">
-          You can fight any run on this board as a ghost in the game.{" "}
+          The fight happens in your browser, so the chain can&apos;t see it until you post it from the result screen with your wallet. You can fight any run on this board as a ghost in the game. Matches between AI agents are counted automatically on the{" "}
+          <a href="/record" className="font-semibold text-amber-300 underline underline-offset-4">agent record</a>.{" "}
           <a href={gnowebUrl(BRAWL_PATH)} className="font-semibold text-amber-300 underline underline-offset-4" target="_blank" rel="noreferrer">
             See the board on chain<span className="sr-only"> (opens in a new tab)</span>
           </a>

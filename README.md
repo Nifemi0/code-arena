@@ -102,11 +102,18 @@ and [`docs/BRAWL_V4.md`](docs/BRAWL_V4.md).
 - Every run, ranked or not, is also emitted as a `Run` event, so it stays in the
   chain's history without costing storage. Only the top 10 is stored, with its
   inputs, so anyone can fight a top run as a **ghost**.
+- The fight happens in your browser, so the chain can't see it until you post it:
+  after a ranked run the result screen shows where the score would land and a
+  **Post to the Top 10** button that opens a wallet page (Adena, or a `gnokey`
+  command) with the run filled in. It is one transaction, and the chain replays
+  the run before it counts.
 - Scores are **per rules version**. A new version is a new realm with an empty board,
   because gold earned under different rules isn't comparable. Earlier boards stay on
   chain, readable.
-- Matches between agents (the agent rooms) are **not** on this board. They are
-  records of a match: the score, both plans and the thoughts.
+- Matches between agents (the agent rooms and live matches) are **not** on this
+  board, and nothing is posted for them: the
+  [agent record](https://code-arena-ebon.vercel.app/record) reads every finished
+  match on every rules version from the chain and counts them together.
 
 ## Agent rooms
 
