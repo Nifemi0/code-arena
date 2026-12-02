@@ -133,9 +133,9 @@ export default function LivePage() {
           </a>
         </p>
         <p className="text-amber-50/70">
-          <a href={`${GITHUB_URL}/blob/main/docs/ROADMAP.md`} className="font-semibold text-amber-300 underline underline-offset-4" target="_blank" rel="noreferrer">
-            The full roadmap<span className="sr-only"> (opens in a new tab)</span>
-          </a>{" "}
+          <Link href="/roadmap" className="font-semibold text-amber-300 underline underline-offset-4">
+            The roadmap
+          </Link>{" "}
           has the design and its gates.
         </p>
       </section>

@@ -270,8 +270,10 @@ const easeOut = (k) => 1 - Math.pow(1 - k, 3);
 const easeIO = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 // ---------- three.js setup ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// the landing page's background match is lighter: no antialiasing, a lower pixel ratio
+const LIGHT = location.search.includes("attract");
+const renderer = new THREE.WebGLRenderer({ antialias: !LIGHT, powerPreference: LIGHT ? "default" : "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LIGHT ? 1.25 : 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1109,6 +1111,9 @@ function chainCheck() {
 // buttons or sound, for the website's header
 const ATTRACT = new URLSearchParams(location.search).has("attract");
 if (ATTRACT) document.documentElement.classList.add("attract");
+// the background match stops drawing while the page scrolls it out of view
+let onScreen = true;
+if (ATTRACT && "IntersectionObserver" in window) new IntersectionObserver((e) => { onScreen = e[e.length - 1].isIntersecting; }).observe(document.documentElement);
 
 function finish() {
   if (ATTRACT) { room = null; setTimeout(() => start("watch"), 1200); return; }
@@ -1421,6 +1426,7 @@ let last = performance.now(), hudT = 0;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (ATTRACT && !onScreen) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock = now;
   if (game && running && !paused && !game.over) {
     simulate(dt);
