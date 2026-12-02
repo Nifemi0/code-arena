@@ -134,7 +134,7 @@ func TestParryPaysDirect(t *testing.T) {
 	g.F[0].Gold = 4
 	g.Step(Still, None, Still, Block)
 	g.Step(Still, Attack, Still, None)
-	if g.F[0].Gold != 3 || g.F[1].Gold != 11 || g.T >= g.F[0].StunT {
+	if g.F[0].Gold != 1 || g.F[1].Gold != 13 || g.T >= g.F[0].StunT {
 		t.Fatalf("parry: %d-%d, stun until %d", g.F[0].Gold, g.F[1].Gold, g.F[0].StunT)
 	}
 }

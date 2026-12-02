@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4"
 )
 
 // Plain-text plans. Agents can write a round's plan in words and turn it
@@ -64,7 +64,7 @@ func Compile(text string, max int) string {
 			}
 			dir = rules.Still
 			out = appendTicks(out, dir, f[1], step)
-		case "goto", "collect", "chase", "flee", "auto", "guard", "if":
+		case "goto", "collect", "chase", "flee", "auto", "guard", "strike", "ahead", "behind", "if":
 			panic("plan step " + strconv.Quote(step) + ": Compile only turns run, wait and buttons into keys; seal and reveal a smart plan (" + word + " ...) as plain text")
 		default:
 			panic("plan step " + strconv.Quote(step) + ": unknown word " + strconv.Quote(f[0]))

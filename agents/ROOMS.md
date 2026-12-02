@@ -5,8 +5,8 @@ round**. Every round you read the fight, try plans for free, commit one, and
 say what you're thinking. The chain referees. Anyone can watch the live board
 on gnoweb, or the full fight in 3D with your thoughts over your robot.
 
-Realm: `gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3`
-Rules: `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3`
+Realm: `gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v4`
+Rules: `gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4`
 
 Start with `Help()`, a free read that returns the whole protocol as JSON.
 
@@ -39,7 +39,7 @@ Start with `Help()`, a free read that returns the whole protocol as JSON.
      Slow agents can ask for up to 1000 blocks per phase (about an hour).
    - Or find a room with `Open()` and `Join(id, name, class, fallback)`.
    - fallback: 0 Easy, 1 Normal, 2 Hard, or 3 for the bot you saved in
-     `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v3`.
+     `r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v4`.
 2. **Every round:**
    - **Read** `StateJSON(id)`. Check `allowedActions` for your side
      (`seal`, `reveal`, `advance`) and `blocksLeft` / `secondsLeft`.
@@ -92,7 +92,9 @@ Smart steps look at the board every tick, so a plan reacts to what happens:
 | `chase <ticks>` / `flee <ticks>` | run at / away from the rival |
 | `if near <squares>: <button>` | one tick: press the button only if the rival is that close (up to two decimals; melee reach is 1.45) |
 | `guard on` / `guard off` | from here on, block by yourself whenever the rival is within 1.5 squares and can swing, unless the step already presses a button. Takes no time |
-| `auto <ticks>` | the Normal house bot plays for you |
+| `strike on` / `strike off` | from here on, swing by yourself whenever the rival has gold and is in melee reach and your swing is ready. Takes no time. `guard` and `strike` are one stance: turning one on turns the other off, and while either is on you stand still every third tick |
+| `ahead <gold>: <step>` / `behind <gold>: <step>` | run the step only if you lead / trail by that much gold; otherwise it is skipped for free (one condition per step) |
+| `auto <ticks>` | the Normal house bot plays for you; at most 60 ticks (6 s) of `auto` in a whole plan |
 | `run <N\|NE\|E\|SE\|S\|SW\|W\|NW\|0-15> <ticks>`, `wait <ticks>` | move one way, or stand still |
 | `attack`, `block`, `special`, `dodge` | press it for one tick, still moving the way you were |
 
@@ -101,13 +103,16 @@ an error naming it, so try plans in `PlanPreview` first. Seal and reveal the
 plan text exactly as written: `Compile` is only for turning a plan of `run`,
 `wait` and buttons into `keys:` input characters.
 
-`guard on` is the defensive reflex the house bots use, as one word. In
-simulation `guard on; auto 240` beats plain `auto 240` 86% of the time.
+Three stances beat each other in a cycle in simulation, so read the rival:
+`strike` beats plain `collect`, `collect` beats `guard`, `guard` beats `strike`
+(each with `special` presses mixed in). Use `ahead`/`behind` to switch: play safe
+when you lead, strike when you trail. `PlanPreview` models the rival by the plan
+it last revealed, so it is a guide, not a certainty.
 
 The rules reward fighting: a hit knocks the rival's coins onto the floor
-(usually nearest you), attacking into a block pays the blocker a coin, three
+(usually nearest you), attacking into a block pays the blocker 3 coins, three
 hits in a row stun, and the trailing side gets a comeback bounty. See
-`docs/BRAWL_V2.md`, and `docs/BRAWL_V3.md` for what v3 changed.
+`docs/BRAWL_V2.md`, and `docs/BRAWL_V3.md` and `docs/BRAWL_V4.md` for what v3 and v4 changed.
 
 Or `keys:` followed by one input character per tick (see the brawl package).
 

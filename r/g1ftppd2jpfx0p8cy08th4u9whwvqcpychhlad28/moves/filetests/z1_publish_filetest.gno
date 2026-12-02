@@ -3,7 +3,7 @@
 // Publish two moves and read them back.
 package z1
 
-import "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v3"
+import "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/moves/v4"
 
 func main(cur realm) {
 	println(moves.Check("Blink Thief/60/D82S11"))

@@ -1,6 +1,6 @@
 // PKGPATH: gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/z7
 
-// Rules v3 in a room: PlanPreview models the rival by the plan they revealed
+// Rules v4 in a room: PlanPreview models the rival by the plan they revealed
 // last round (their bot before that), PlanPreviewVs picks the model, guard
 // plays, and Compile points smart plans at Seal.
 package z7
@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v3"
-	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v3"
+	rules "gno.land/p/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4"
+	"gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/rooms/v4"
 )
 
 var (
@@ -47,17 +47,17 @@ func main(cur realm) {
 	rooms.Join(cross(cur), id, "Bob", rules.Brawler, rules.Hard)
 
 	// round 1: Bob has revealed nothing yet, so "last" falls back to his bot
-	println("round 1:", models(rooms.PlanPreview(id, 0, "guard on; auto 240 || auto 240")))
-	round(cur, id, "guard on; auto 240", "chase 120; if near 1.45: attack; auto 120")
+	println("round 1:", models(rooms.PlanPreview(id, 0, "guard on; auto 60; collect 180 || auto 60; collect 180")))
+	round(cur, id, "guard on; auto 60; collect 180", "chase 120; if near 1.45: attack; auto 60; collect 60")
 
 	// round 2: "last" replays Bob's round-1 plan; "bot" and a profile are chosen
-	println("round 2:", models(rooms.PlanPreview(id, 0, "guard on; auto 240")))
-	println("vs bot:", models(rooms.PlanPreviewVs(id, 0, "guard on; auto 240", "bot")))
+	println("round 2:", models(rooms.PlanPreview(id, 0, "guard on; auto 60; collect 180")))
+	println("vs bot:", models(rooms.PlanPreviewVs(id, 0, "guard on; auto 60; collect 180", "bot")))
 	style := rooms.LearnStyle(id, 1)
-	println("vs profile:", models(rooms.PlanPreviewVs(id, 0, "guard on; auto 240", style)))
-	println(revive(func() { rooms.PlanPreviewVs(id, 0, "auto 240", "nonsense") }) != nil)
-	round(cur, id, "guard on; collect 200; guard off; auto 40", "auto 240")
-	round(cur, id, "guard on; auto 240", "guard on; auto 240")
+	println("vs profile:", models(rooms.PlanPreviewVs(id, 0, "guard on; auto 60; collect 180", style)))
+	println(revive(func() { rooms.PlanPreviewVs(id, 0, "auto 60; collect 180", "nonsense") }) != nil)
+	round(cur, id, "guard on; collect 200; guard off; auto 40", "auto 60; collect 180")
+	round(cur, id, "guard on; auto 60; collect 180", "guard on; auto 60; collect 180")
 
 	st := rooms.StateJSON(id)
 	println(st[strings.Index(st, `"phase"`):][:15], st[strings.Index(st, `"gold":[`):])
@@ -70,5 +70,5 @@ func main(cur realm) {
 // vs bot: bot
 // vs profile: profile
 // true
-// "phase":"done", "gold":[19,28]}
+// "phase":"done", "gold":[52,13]}
 // plan step "collect 30": Compile only turns run, wait and buttons into keys; seal and reveal a smart plan (collect ...) as plain text

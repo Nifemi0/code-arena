@@ -133,7 +133,10 @@ const planChecks = [
   "run N", "run X 5", "run 16 5", "wait 0", "wait 301", "attack 3", "goto 15,3", "goto 3", "if far 2: attack",
   "if near 0: attack", "if near 1.45: attack", "if near 2: jump", "fly 3", "collect", "chase -3", "run N 5 ; ; dance",
   "caf\u00e9 3", "if near 2:", "goto 3,4 0",
-  "guard on; auto 200; guard off; collect 40", "guard on; collect 240", "chase 60; guard on; if near 1.45: attack; chase 60; collect 100",
+  "guard on; auto 50; guard off; collect 40", "guard on; collect 240", "chase 60; guard on; if near 1.45: attack; chase 60; collect 100",
+  "strike on; collect 100; strike off; chase 40; special", "behind 2: strike on; ahead 3: guard on; collect 200", "strike on; guard on; chase 100",
+  "ahead 2: ahead 3: attack", "ahead 0: attack", "behind 3 attack", "ahead 100: wait 1", "ahead 2: fly 3", "auto 30; auto 31", "auto 30; wait 10; auto 30",
+  "strike", "strike up", "behind 1: if near 2: special; chase 50; strike on; chase 120", "ahead 1: auto 60; behind 1: chase 80; strike on; collect 150",
   "guard", "guard maybe", "if near 1.456: attack", "if near 0.05: attack",
   "wait 1;".repeat(72),
 ];

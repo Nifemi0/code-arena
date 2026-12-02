@@ -25,11 +25,20 @@ import "strconv"
 //	                         one tick: press the button only if the rival is
 //	                         that close (centre to centre, like 1.4 or 3);
 //	                         otherwise just keep moving
-//	auto <ticks>             let the Normal house bot play for you
+//	auto <ticks>             let the Normal house bot play for you (at most
+//	                         AutoTicks, 6 s, in a whole plan)
 //	guard on | guard off     from here on, block on its own whenever the
 //	                         rival is within 1.5 squares and can swing (and you
 //	                         have gold and your block is ready), unless the
 //	                         step is already pressing a button. Takes no time.
+//	strike on | strike off   from here on, swing on its own whenever the rival
+//	                         has gold and is in melee reach and your swing is
+//	                         ready. guard and strike are one stance: turning
+//	                         one on turns the other off, and while either is
+//	                         on you lose every third step (StanceSlow).
+//	ahead <gold>: <step>     run the step only if you lead by that much gold
+//	behind <gold>: <step>    run the step only if you trail by that much; a
+//	                         step whose condition fails is skipped, no tick
 //
 // Directions: N, NE, E, SE, S, SW, W, NW (y grows toward S, so A's corner is
 // NW and B's is SE), or a number 0-15 counting clockwise from E in steps of
@@ -43,6 +52,9 @@ const (
 	MaxPlan   = 500
 	PlanTicks = 300 // longest step
 	GotoTicks = 60  // goto's default limit
+	AutoTicks = 60  // all the auto steps of one plan together
+	// StanceSlow: while guard or strike is on, every third tick stands still.
+	StanceSlow = 3
 	// GuardReach is how close the rival must be for guard to block: a little
 	// past melee (1.45), so the block is up before the swing lands.
 	GuardReach = 1500
@@ -59,6 +71,7 @@ const (
 	stepIfNear
 	stepAuto
 	stepGuard
+	stepStrike
 )
 
 type planStep struct {
@@ -68,6 +81,9 @@ type planStep struct {
 	act  int // button, if near
 	x, y int // goto
 	near int // if near, in board units
+	// cond: 0 none, 1 ahead, 2 behind (by gap)
+	cond int
+	gap  int
 }
 
 // Plan is a parsed plain-text plan for one side, run tick by tick.
@@ -87,6 +103,7 @@ type Plan struct {
 	slide  int
 	bot    *Bot // auto
 	guard  bool // guard on
+	strike bool // strike on
 }
 
 var planDirs = map[string]int{"E": 0, "SE": 2, "S": 4, "SW": 6, "W": 8, "NW": 10, "N": 12, "NE": 14}
@@ -103,7 +120,7 @@ func ParsePlan(text string) (*Plan, string) {
 		}
 	}
 	p := &Plan{dir: Still, target: -1}
-	start, num := 0, 0
+	start, num, autos := 0, 0, 0
 	for i := 0; i <= len(text); i++ {
 		if i < len(text) && text[i] != ';' && text[i] != '\n' {
 			continue
@@ -118,6 +135,12 @@ func ParsePlan(text string) (*Plan, string) {
 		st, err := parseStep(f)
 		if err != "" {
 			return nil, "step " + strconv.Itoa(num) + " \"" + planTrim(step) + "\": " + err
+		}
+		if st.kind == stepAuto {
+			autos += st.n
+			if autos > AutoTicks {
+				return nil, "step " + strconv.Itoa(num) + " \"" + planTrim(step) + "\": auto is limited to " + strconv.Itoa(AutoTicks) + " ticks a plan"
+			}
 		}
 		p.steps = append(p.steps, st)
 	}
@@ -291,6 +314,35 @@ func parseStep(f []string) (planStep, string) {
 		if planLower(f[1]) == "on" {
 			st.n = 1
 		}
+	case "strike":
+		if len(f) != 2 || (planLower(f[1]) != "on" && planLower(f[1]) != "off") {
+			return st, "use strike on or strike off"
+		}
+		st = planStep{kind: stepStrike}
+		if planLower(f[1]) == "on" {
+			st.n = 1
+		}
+	case "ahead", "behind":
+		if len(f) < 4 || f[2] != ":" {
+			return st, "use " + word + " <gold>: <step>"
+		}
+		gap := planNum(f[1])
+		if gap < 1 || gap > 99 {
+			return st, "gold gap is 1 to 99"
+		}
+		w2 := planLower(f[3])
+		if w2 == "ahead" || w2 == "behind" {
+			return st, "one condition per step"
+		}
+		inner, ierr := parseStep(f[3:])
+		if ierr != "" {
+			return st, ierr
+		}
+		inner.cond, inner.gap = 2, gap
+		if word == "ahead" {
+			inner.cond = 1
+		}
+		return inner, ""
 	case "if":
 		// if near <squares> [:] <button>
 		if len(f) == 5 && f[3] == ":" {
@@ -325,10 +377,26 @@ func (p *Plan) Next(g *Game, s int) (move, act int) {
 	for p.i < len(p.steps) {
 		st := &p.steps[p.i]
 		if !p.on {
+			if st.cond == 1 && me.Gold-o.Gold < st.gap || st.cond == 2 && o.Gold-me.Gold < st.gap {
+				p.i++ // the condition fails: skip the step, no tick spent
+				continue
+			}
 			p.on, p.left, p.target, p.look, p.hold, p.stuck = true, st.n, -1, 0, 0, 0
 		}
 		if st.kind == stepGuard {
 			p.guard = st.n == 1
+			if p.guard {
+				p.strike = false
+			}
+			p.i++
+			p.on = false
+			continue
+		}
+		if st.kind == stepStrike {
+			p.strike = st.n == 1
+			if p.strike {
+				p.guard = false
+			}
 			p.i++
 			p.on = false
 			continue
@@ -356,7 +424,11 @@ func (p *Plan) Next(g *Game, s int) (move, act int) {
 		case stepFlee:
 			p.steer(me.X-o.X, me.Y-o.Y)
 		case stepCollect:
-			if (p.target < 0 || g.Coin[p.target] == 0) && g.T >= p.look {
+			if loose := g.looseCoin(me); loose >= 0 { // gold right next to it comes first
+				p.target = loose
+			} else if g.Coin[Mid*Size+Mid] == 3 { // then the jackpot
+				p.target = Mid*Size + Mid
+			} else if (p.target < 0 || g.Coin[p.target] == 0) && g.T >= p.look {
 				p.target = g.ringCoin(me, Size-1)
 				if p.target < 0 {
 					p.look = g.T + 5
@@ -381,10 +453,18 @@ func (p *Plan) Next(g *Game, s int) (move, act int) {
 		}
 		break
 	}
+	if p.strike && act == None && o.Gold > 0 && g.T >= me.AtkCD {
+		if dx, dy := o.X-me.X, o.Y-me.Y; dx*dx+dy*dy <= Melee*Melee {
+			act = Attack
+		}
+	}
 	if p.guard && act == None && me.Gold > 0 && g.T >= o.AtkCD && g.T >= me.BlockCD {
 		if dx, dy := o.X-me.X, o.Y-me.Y; dx*dx+dy*dy <= GuardReach*GuardReach {
 			act = Block
 		}
+	}
+	if (p.guard || p.strike) && g.T%StanceSlow == 0 {
+		move = Still
 	}
 	if move != Still && abs(me.X-p.lastX)+abs(me.Y-p.lastY) < 60 {
 		p.stuck++

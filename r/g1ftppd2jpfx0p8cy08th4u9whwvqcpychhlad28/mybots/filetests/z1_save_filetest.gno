@@ -3,7 +3,7 @@
 // Save a bot, replace it, read it back and fight it.
 package z1
 
-import "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v3"
+import "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/mybots/v4"
 
 func main(cur realm) {
 	me := cur.Address().String()
