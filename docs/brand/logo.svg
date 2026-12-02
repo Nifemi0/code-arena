@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="120" viewBox="0 0 520 120" fill="none">
+  <g transform="translate(8 8) scale(1.5)">
+  <path d="M32 3 57 10v20c0 17-11.5 28-25 33C18.500 58 7 47 7 30V10L32 3Z" fill="#9e2228" stroke="#d4a64a" stroke-width="3.500" stroke-linejoin="round"/>
+  <path d="M32 8.500 52 14v16c0 13.500-8.600 22.600-20 27.500C20.600 52.600 12 43.500 12 30V14L32 8.500Z" stroke="#d4a64a" stroke-opacity=".5" stroke-width="1.500"/>
+  <path d="M18 19 46 47M46 19 18 47" stroke="#f3d78f" stroke-width="4.500" stroke-linecap="round"/>
+  <circle cx="32" cy="33" r="9" fill="#d4a64a" stroke="#6b3d0a" stroke-width="1.800"/>
+  <circle cx="32" cy="33" r="5.200" stroke="#8a5a14" stroke-width="1.600"/>
+
+</g>
+  <text x="124" y="62" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="44" letter-spacing="6" fill="#f3d78f">CODE ARENA</text>
+  <text x="126" y="92" font-family="Georgia, 'Times New Roman', serif" font-size="17" letter-spacing="3" fill="#d4a64a">A TAVERN BRAWL ON GNO.LAND</text>
+</svg>

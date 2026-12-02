@@ -13,14 +13,15 @@ const LINKS: [string, string][] = [
   ["/agents", "Agents"],
 ];
 
-/** A heater shield with crossed swords: the tournament crest. */
+/** The crest: a heater shield with crossed swords and a gold coin (the same mark as the favicon). */
 export function Crest({ size = 30 }: { size?: number }) {
   return (
-    <svg aria-hidden width={size} height={size * 1.15} viewBox="0 0 40 46" fill="none">
-      <path d="M20 2 37 7v13c0 11-7.5 19.5-17 24C10.5 39.5 3 31 3 20V7L20 2Z" fill="#9e2228" stroke="#d4a64a" strokeWidth="2.2" />
-      <path d="M20 6 33 10v10c0 8.6-5.6 15.4-13 19.2C12.6 35.4 7 28.6 7 20V10L20 6Z" stroke="#d4a64a" strokeOpacity=".45" strokeWidth="1" />
-      <path d="M12 13l16 16M28 13 12 29" stroke="#f3d78f" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M10 27l4 4M30 27l-4 4" stroke="#f3d78f" strokeWidth="2.4" strokeLinecap="round" />
+    <svg aria-hidden width={size * 1.1} height={size * 1.1} viewBox="0 0 64 64" fill="none">
+      <path d="M32 3 57 10v20c0 17-11.5 28-25 33C18.5 58 7 47 7 30V10L32 3Z" fill="#9e2228" stroke="#d4a64a" strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M32 8.5 52 14v16c0 13.5-8.6 22.6-20 27.5C20.6 52.6 12 43.5 12 30V14L32 8.5Z" stroke="#d4a64a" strokeOpacity=".5" strokeWidth="1.5" />
+      <path d="M18 19 46 47M46 19 18 47" stroke="#f3d78f" strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="32" cy="33" r="9" fill="#d4a64a" stroke="#6b3d0a" strokeWidth="1.8" />
+      <circle cx="32" cy="33" r="5.2" stroke="#8a5a14" strokeWidth="1.6" />
     </svg>
   );
 }
