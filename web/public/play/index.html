@@ -1104,7 +1104,25 @@ function chainCheck() {
     note = " New best: fight it as \u201cYour ghost\u201d.";
   }
   const ranked = g.move ? `Practice run with ${R.mustRecipe(g.move).Name}. ` : g.opp.level === 2 ? "Ranked run. " : "Practice run. ";
-  return `<div class="chain ${ok ? "ok" : "bad"}">${ranked}${ok ? "\u2713" : "\u2717"} Replayed with the chain's rules: ${a} : ${b} (${ms} ms).${note}</div>`;
+  let post = "";
+  if (ok && !g.move && g.opp.level === 2 && mine > 0) {
+    // the chain checks a ranked score by replaying it, so posting it means sending the inputs: the website's wallet page does that
+    const h = `seed=${g.seed}&class=${g.f[0].cls}&gold=${mine}&oppGold=${theirs}&inputs=${encodeURIComponent(g.rec)}`;
+    post = `<div class="chain" style="margin-top:8px"><span id="rankNote">Checking the Top 10...</span><br><a class="big primary" style="display:block;margin-top:8px;text-align:center;text-decoration:none" href="/submit#${h}" target="_blank" rel="noopener">Post to the Top 10</a></div>`;
+  }
+  return `<div class="chain ${ok ? "ok" : "bad"}">${ranked}${ok ? "\u2713" : "\u2717"} Replayed with the chain's rules: ${a} : ${b} (${ms} ms).${note}</div>${post}`;
+}
+// loadRank tells a ranked player where the score would land on the chain's top 10
+function loadRank(gold) {
+  const el = $("rankNote");
+  if (!el || !window.LiveRoom) return;
+  LiveRoom.qevalAt("gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/brawl/v4", "Top()").then((top) => {
+    if (!$("rankNote")) return;
+    const place = top.filter((r) => r.gold >= gold).length + 1;
+    el.textContent = top.length < 10 || place <= 10
+      ? "This score would be #" + place + " on the Top 10. The chain replays it before it counts."
+      : "The Top 10 starts at " + top[top.length - 1].gold + " gold. This run is below it.";
+  }).catch(() => { if ($("rankNote")) $("rankNote").textContent = "Couldn't read the Top 10 just now."; });
 }
 
 // attract mode (index.html?attract=1): bots brawl on a loop with no menu,
@@ -1130,7 +1148,8 @@ function finish() {
   const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const roomNote = room ? `<div class="stats">${room.note}</div>${room.relay ? '<div class="stats" id="liveVerify">Checking with the chain...</div>' : ""}` : "";
   let extra = mode === "play" ? `<div class="stats">${pl(stats.coins, "coin")} picked up, ${stats.hits} stolen, ${pl(stats.specials, "special")}</div>` : "";
-  if (mode === "play") { extra += chainCheck(); Teach.record(game); extra += Teach.card(); }
+  let rankGold = 0;
+  if (mode === "play") { extra += chainCheck(); rankGold = game.f[0].gold; Teach.record(game); extra += Teach.card(); }
   keeperHide();
   const last = pick(KEEP[w === -1 ? "draw" : mode !== "play" ? "watch" : w === 0 ? "win" : "lose"]);
   extra += `<div class="say-keeper"><div class="pic">${KEEPER_SVG}</div><div><b>OLD GNORBERT</b><span>${last}</span></div></div>`;
@@ -1141,6 +1160,7 @@ function finish() {
     <div class="go" style="width:min(420px,90vw);margin:0 auto"><button class="big primary" id="again">REMATCH</button><button class="big secondary" id="back">Change fighter</button></div>`;
   $("end").hidden = false; $("playPad").hidden = true; $("watchPad").hidden = true;
   if (room && room.relay) verifyLive(room.id);
+  if (rankGold) loadRank(rankGold);
   $("again").onclick = () => start(mode);
   if ($("fightMine")) $("fightMine").onclick = fightMine;
   $("back").onclick = showMenu;

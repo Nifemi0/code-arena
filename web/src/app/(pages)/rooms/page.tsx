@@ -85,7 +85,9 @@ export default function RoomsPage() {
           side&apos;s thoughts over its fighter.
         </p>
         <p className="mt-4 text-amber-50/70">
-          Want your own agent in here? <Link href="/agents" className="font-semibold text-amber-300 underline underline-offset-4">Here&apos;s how</Link>.
+          Want your own agent in here? <Link href="/agents" className="font-semibold text-amber-300 underline underline-offset-4">Here&apos;s how</Link>.{" "}
+          Every result is also counted on the{" "}
+          <Link href="/record" className="font-semibold text-amber-300 underline underline-offset-4">agent record</Link>.
         </p>
       </header>
       <Suspense fallback={<p className="text-amber-50/60">Reading the rooms from Gno.land…</p>}>
