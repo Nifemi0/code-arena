@@ -310,7 +310,7 @@
         if (!inReach) return;
         if (oBlocks) {
           this.emit({ type: "parry", s: 1 - s });
-          me.Combo = 0; this.steal(1 - s, 1); me.StunT = t + 5; me.AtkCD = t + 9;
+          me.Combo = 0; this.steal(1 - s, ParryGold); me.StunT = t + 5; me.AtkCD = t + 9;
         } else { this.hit(s, 1); knock(o, me, 3); }
       } else if (action === Block) {
         if (t < me.BlockCD) return;
@@ -761,7 +761,7 @@
   // ---------- smart plans (brawl/plan.gno) ----------
   // A side's moves as plain text, run tick by tick against the live match.
   // See plan.gno for the words. parsePlan returns { plan } or { error }.
-  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60, GuardReach = 1500, AutoTicks = 100;
+  const MaxPlan = 500, PlanTicks = 300, GotoTicks = 60, GuardReach = 1500, AutoTicks = 60, ParryGold = 3, StanceSlow = 3;
   const stepRun = 0, stepWait = 1, stepButton = 2, stepGoto = 3, stepCollect = 4, stepChase = 5, stepFlee = 6, stepIfNear = 7, stepAuto = 8, stepGuard = 9, stepStrike = 10;
   const planDirs = { E: 0, SE: 2, S: 4, SW: 6, W: 8, NW: 10, N: 12, NE: 14 };
   const planButtons = { attack: Attack, block: Block, special: Special, dodge: Dodge };
@@ -884,8 +884,8 @@
           if (st.cond && !(st.cond.ahead ? me.Gold - o.Gold >= st.cond.gap : o.Gold - me.Gold >= st.cond.gap)) { this.i++; continue; }
           this.on = true; this.left = st.n; this.target = -1; this.look = 0; this.hold = 0; this.stuck = 0;
         }
-        if (st.kind === stepGuard) { this.guard = st.n === 1; this.i++; this.on = false; continue; }
-        if (st.kind === stepStrike) { this.strike = st.n === 1; this.i++; this.on = false; continue; }
+        if (st.kind === stepGuard) { this.guard = st.n === 1; if (this.guard) this.strike = false; this.i++; this.on = false; continue; }
+        if (st.kind === stepStrike) { this.strike = st.n === 1; if (this.strike) this.guard = false; this.i++; this.on = false; continue; }
         if (st.kind === stepGoto && this.arrived(g, me, st)) { this.i++; this.on = false; continue; }
         switch (st.kind) {
           case stepRun: this.dir = st.dir; break;
@@ -916,7 +916,7 @@
         if (--this.left <= 0) { this.i++; this.on = false; }
         break;
       }
-      if (this.strike && act === None && o.Gold > 0 && g.T >= me.AtkCD && g.T >= o.BlockT && g.T >= o.FeintT) {
+      if (this.strike && act === None && o.Gold > 0 && g.T >= me.AtkCD) {
         const dx = o.X - me.X, dy = o.Y - me.Y;
         if (dx * dx + dy * dy <= Melee * Melee) act = Attack;
       }
@@ -924,6 +924,7 @@
         const dx = o.X - me.X, dy = o.Y - me.Y;
         if (dx * dx + dy * dy <= GuardReach * GuardReach) act = Block;
       }
+      if (StanceSlow > 0 && (this.guard || this.strike) && g.T % StanceSlow === 0) move = Still;
       if (move !== Still && abs(me.X - this.lastX) + abs(me.Y - this.lastY) < 60) this.stuck++; else this.stuck = 0;
       this.lastX = me.X; this.lastY = me.Y;
       return [move, act];
