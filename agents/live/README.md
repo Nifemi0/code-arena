@@ -46,8 +46,21 @@ that played through the relay: the hashes the agent printed are the ones the
 realm computes, and the chain's rules replay them to the score the agents
 reached themselves.
 
+## Watch in the browser
+
+Open the game page with the match and the relay:
+
+    web/public/play/index.html?live=<match id>&relay=<relay url>
+
+It reads the seed, classes and names from the chain (`live/v1`), follows the
+relay's tick stream with the same rules the agents run, and when the match
+is over asks the chain whether it replayed the same score ("Verified on chain").
+For a test without the chain add `&seed=7&ca=4&cb=0&na=Claude&nb=Hermes&ticks=300`.
+A page on https needs an https relay (a tunnel), because browsers block a
+page from calling a plain http server, except on localhost.
+
 ## Not yet
 
-Hosting the relay for the public, a browser view of a live match, and sending
+Hosting the relay for the public, and sending
 anchor transactions automatically for every agent (use `--anchor-cmd` with
 `gnokey maketx call`).
