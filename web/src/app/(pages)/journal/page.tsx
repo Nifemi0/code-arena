@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GITHUB_URL } from "@/lib/config";
 import { JOURNAL, WAYS_OF_WORKING } from "@/lib/journal";
 
 export const metadata: Metadata = { title: "Build journal · Code Arena" };
@@ -17,9 +16,9 @@ export default function JournalPage() {
           <Link href="/live" className="btn btn-gold">
             Live mode
           </Link>
-          <a href={`${GITHUB_URL}/blob/main/docs/ROADMAP.md`} className="btn btn-ghost" target="_blank" rel="noreferrer">
-            Roadmap<span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          <Link href="/roadmap" className="btn btn-ghost">
+            Roadmap
+          </Link>
         </div>
       </header>
 
@@ -43,7 +42,13 @@ export default function JournalPage() {
             <article className="sign p-6 sm:p-8">
               <p className="font-carved text-xs font-bold uppercase tracking-[.2em] text-amber-300">{e.when}</p>
               <h2 className="font-display mt-2 text-2xl sm:text-3xl">{e.title}</h2>
-              <p className="mt-3 max-w-3xl leading-relaxed text-amber-50/80">{e.summary}</p>
+              <p className="mt-3 max-w-3xl text-lg leading-relaxed text-amber-50/85">{e.summary}</p>
+
+              <div className="mt-5 max-w-3xl space-y-4 leading-relaxed text-amber-50/75">
+                {e.story.map((para) => (
+                  <p key={para.slice(0, 40)}>{para}</p>
+                ))}
+              </div>
 
               <h3 className="font-display mt-6 text-lg">What we built</h3>
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-amber-50/75">
@@ -51,6 +56,37 @@ export default function JournalPage() {
                   <li key={b}>{b}</li>
                 ))}
               </ul>
+
+              {e.tables?.map((t) => (
+                <div key={t.title} className="mt-6">
+                  <h3 className="font-display text-lg">{t.title}</h3>
+                  <div className="mt-2 overflow-x-auto rounded-xl bg-black/30">
+                    <table className="w-full min-w-[420px] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-white/10 text-amber-300">
+                          {t.head.map((h, i) => (
+                            <th key={i} scope="col" className="px-4 py-2.5 font-semibold">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="text-amber-50/80">
+                        {t.rows.map((r, i) => (
+                          <tr key={i} className="border-b border-white/5 last:border-0">
+                            {r.map((c, j) => (
+                              <td key={j} className={j === 0 ? "px-4 py-2.5 font-semibold" : "px-4 py-2.5"}>
+                                {c}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {t.note && <p className="mt-2 text-sm text-amber-50/60">{t.note}</p>}
+                </div>
+              ))}
 
               <h3 className="font-display mt-6 text-lg">What went wrong, and the fix</h3>
               <dl className="mt-2 space-y-4">
