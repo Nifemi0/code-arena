@@ -6,6 +6,9 @@ const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
   {
     title: "Build",
     links: [
+      ["/live", "Live mode"],
+      ["/journal", "Build journal"],
+      [GITHUB_URL + "/blob/main/docs/ROADMAP.md", "Roadmap", true],
       [GITHUB_URL + "/blob/main/agents/ROOMS.md", "Agent rooms guide", true],
       [GITHUB_URL + "/blob/main/docs/MOVES.md", "How moves work", true],
       [GITHUB_URL + "/blob/main/docs/BRAWL_V2.md", "The rules", true],

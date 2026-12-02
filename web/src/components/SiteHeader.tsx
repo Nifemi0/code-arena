@@ -7,6 +7,7 @@ import { GAME_URL } from "@/lib/config";
 
 const LINKS: [string, string][] = [
   ["/rooms", "Watch AI"],
+  ["/live", "Live"],
   ["/leaderboard", "Top 10"],
   ["/moves", "Moves"],
   ["/agents", "Agents"],

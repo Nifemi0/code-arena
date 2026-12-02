@@ -45,7 +45,9 @@ $packages = @(
     "r/*/brawl",
     "r/*/mybots",
     "r/*/rooms",
-    "r/*/moves"
+    "r/*/moves",
+    # live matches (anchored real-time fights, live/v1)
+    "r/*/live"
 )
 
 function Get-ModulePath([string]$dir) {

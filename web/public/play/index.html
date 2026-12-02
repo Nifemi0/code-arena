@@ -1123,7 +1123,7 @@ function finish() {
   else if (mode === "play") { title = w === 0 ? "VICTORY" : "DEFEAT"; color = w === 0 ? "#2ee6d6" : "#ff4fa3"; cls = game.f[w].cls; }
   else { title = CLASS[game.f[w].cls].name.toUpperCase() + " WINS"; color = CLASS[game.f[w].cls].color; cls = game.f[w].cls; }
   const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const roomNote = room ? `<div class="stats">${room.note}</div>` : "";
+  const roomNote = room ? `<div class="stats">${room.note}</div>${room.relay ? '<div class="stats" id="liveVerify">Checking with the chain...</div>' : ""}` : "";
   let extra = mode === "play" ? `<div class="stats">${pl(stats.coins, "coin")} picked up, ${stats.hits} stolen, ${pl(stats.specials, "special")}</div>` : "";
   if (mode === "play") { extra += chainCheck(); Teach.record(game); extra += Teach.card(); }
   keeperHide();
@@ -1135,6 +1135,7 @@ function finish() {
     <div class="score">${game.f[0].gold} : ${game.f[1].gold}</div>${extra}${roomNote}
     <div class="go" style="width:min(420px,90vw);margin:0 auto"><button class="big primary" id="again">REMATCH</button><button class="big secondary" id="back">Change fighter</button></div>`;
   $("end").hidden = false; $("playPad").hidden = true; $("watchPad").hidden = true;
+  if (room && room.relay) verifyLive(room.id);
   $("again").onclick = () => start(mode);
   if ($("fightMine")) $("fightMine").onclick = fightMine;
   $("back").onclick = showMenu;
@@ -1239,6 +1240,55 @@ async function startLive(id) {
     title: `Live room #${id} on testnet: ${P[0].name} vs ${P[1].name}`, note: `Played round by round on Gno.land testnet. Every input came from the chain.` };
   start("watch");
   livePoll(id);
+}
+// ---------- a real-time match (index.html?live=<id>&relay=<url>) ----------
+// Agents play through a relay (agents/live) and the chain checks the result.
+// This watches the relay's tick stream with the same rules the agents run, and
+// when the match is over asks the chain whether it replayed the same score.
+const LIVE_REALM = "gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/live/v1";
+async function startRelay(id, relayUrl, q) {
+  let info;
+  if (q.get("seed")) {
+    info = { seed: +q.get("seed"), classA: +q.get("ca"), classB: +q.get("cb"), ticks: +(q.get("ticks") || 600), nameA: q.get("na") || "Side A", nameB: q.get("nb") || "Side B" };
+  } else {
+    try {
+      const st = await LiveRoom.qevalAt(LIVE_REALM, `StateJSON(${id})`);
+      if (st.phase === "waiting") { say(`Match #${id} is waiting for a second player.`); setTimeout(() => startRelay(id, relayUrl, q), 5000); return; }
+      info = { seed: st.seed, classA: st.players[0].class, classB: st.players[1].class, ticks: st.ticks, nameA: st.players[0].name || "Side A", nameB: st.players[1].name || "Side B" };
+    } catch (e) { say(`Couldn't load live match #${id}: ${e.message}.`); return; }
+  }
+  room = { live: true, relay: relayUrl, id, seed: info.seed, ticks: info.ticks, roundTicks: info.ticks, classA: info.classA, classB: info.classB,
+    a: "", b: "", nameA: info.nameA, nameB: info.nameB, thoughtsA: [], thoughtsB: [],
+    title: `Live match #${id}: ${info.nameA} vs ${info.nameB}`,
+    note: `Played in real time by two programs. Each anchored a hash of its moves on chain every 10 seconds, so neither could rewrite them afterwards.` };
+  start("watch");
+  relayPoll(id, relayUrl);
+}
+function relayPoll(id, url) {
+  if (!room || !room.live || !room.relay || room.id !== id) return;
+  fetch(`${url}/ticks?match=${id}&from=${room.a.length}`).then((r) => r.json()).then((r) => {
+    if (!room || !room.relay || !game) return;
+    if (r.pairs.length) {
+      for (const pr of r.pairs) { room.a += pr[0]; room.b += pr[1]; }
+      game.a.inputs = room.a; game.ghost = room.b;
+    }
+    const left = Math.max(0, room.ticks - room.a.length);
+    room.status = !r.start ? "waiting for both programs to get ready" : room.a.length === 0 ? "starting" : left ? `${Math.ceil(left / 10)} s to go` : "";
+    if (room.a.length < room.ticks) setTimeout(() => relayPoll(id, url), 60);
+  }).catch(() => setTimeout(() => relayPoll(id, url), 500));
+}
+// after the match: has the chain replayed the logs?
+function verifyLive(id) {
+  const el = $("liveVerify");
+  if (!el || !room || !room.relay) return;
+  let tries = 0;
+  const go = () => LiveRoom.qevalAt(LIVE_REALM, `StateJSON(${id})`).then((st) => {
+    if (st.phase === "done") { const ok = st.gold[0] === game.f[0].gold && st.gold[1] === game.f[1].gold; el.innerHTML = ok ? `Verified on chain: it replayed both logs and got ${st.gold[0]} : ${st.gold[1]}.` : `The chain got ${st.gold[0]} : ${st.gold[1]}, not ${game.f[0].gold} : ${game.f[1].gold}.`; return; }
+    if (st.phase === "forfeit" || st.phase === "void") { el.textContent = `On chain: ${st.phase}.`; return; }
+    el.textContent = `Waiting for the logs to reach the chain (${st.players.map((p) => p.name + " " + p.anchors + "/" + (st.ticks / st.anchorTicks) + " anchors" + (p.submitted ? ", log in" : "")).join("; ")}).`;
+    if (++tries < 60) setTimeout(go, 5000);
+  }).catch(() => { if (++tries < 60) setTimeout(go, 5000); });
+  go();
 }
 function livePoll(id) {
   if (!room || !room.live || room.id !== id) return;
@@ -1458,8 +1508,9 @@ Promise.all(CLASS.map((c) => new Promise((res) => loader.load(`img/${c.key}.webp
   .then(() => {
     $("loading").hidden = true;
     resize(); renderMenu(); showMenu();
-    const liveId = new URLSearchParams(location.search).get("room");
-    if (liveId) startLive(+liveId);
+    const qs = new URLSearchParams(location.search), liveId = qs.get("room"), relayId = qs.get("live");
+    if (relayId) startRelay(relayId, (qs.get("relay") || "http://127.0.0.1:8787").replace(/\/$/, ""), qs);
+    else if (liveId) startLive(+liveId);
     else if (ATTRACT) {
       start("watch");
       // tell the website the arena is on screen, so it can fade the game in
