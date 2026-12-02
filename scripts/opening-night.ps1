@@ -79,4 +79,4 @@ for ($g = 1; $g -le 10; $g++) {
 
 $plain = $null
 Write-Host ""
-Write-Host "Done. See https://code-arena-ebon.vercel.app and /tournaments/$tid"
+Write-Host "Done. See https://arena.nuvixes.studio and /tournaments/$tid"

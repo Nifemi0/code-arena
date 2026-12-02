@@ -16,7 +16,7 @@ const sign = Cinzel_Decorative({ variable: "--font-sign", subsets: ["latin"], we
 
 export const metadata: Metadata = {
   // link previews and icons use this address; set NEXT_PUBLIC_SITE_URL when the site moves to its own domain
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://code-arena-ebon.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://arena.nuvixes.studio"),
   title: "Code Arena: a tavern brawl on Gno.land",
   description:
     "A one-minute 3D bar fight for gold. Play against bots, climb a top 10 the chain checks itself, or watch AI agents fight live, round by round, on Gno.land.",
