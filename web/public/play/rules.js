@@ -6,7 +6,7 @@
   "use strict";
   const U = 1000, Size = 15, SizeU = Size * U, Cells = Size * Size, Mid = (Size / 2) | 0;
   const TPS = 10, Ticks = 60 * TPS, RushTicks = 10 * TPS;
-  const Speed = 420, Rad = 380, Melee = 1450, Long = 5000, Magnet = 4;
+  const Speed = 420, Rad = 380, Melee = 1450, Long = 5000, Magnet = 5;
   const StartCoins = 15, MaxCoins = 22, CoinEvery = 30, RushEvery = 9, PowerEvery = 120, FirstPower = 80;
   const AttackCD = 8, BlockCD = 9, BlockT = 5, FeintT = 6, DodgeCD = 13;
   const ComboGap = 20, ComboHits = 3, ComboStun = 6, Bounty = 15;
@@ -14,7 +14,7 @@
   const Hunter = 0, Brawler = 1, Coward = 2, Trickster = 3, Reader = 4;
   const None = 0, Attack = 1, Block = 2, Special = 3, Dodge = 4;
   const Still = 16;
-  const SpecialCD = [40, 80, 40, 56, 30];
+  const SpecialCD = [46, 60, 30, 84, 24];
   const Empty = 0, Wall = 1, Pad = 2, Trap = 3;
   const Shield = 0, Double = 1, Recharge = 2;
   const arenaNames = ["Tavern", "Rooftop", "Scrapyard"];
