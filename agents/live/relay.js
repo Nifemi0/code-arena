@@ -57,7 +57,11 @@ const server = http.createServer((req, res) => {
   const side = Number(u.searchParams.get("side"));
   const m = get(id);
   const out = (code, body) => {
-    res.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": "*" });
+    // a page on https may call a relay on localhost: Chrome asks first (Private Network Access)
+    res.writeHead(code, {
+      "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-private-network": "true",
+      "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "*",
+    });
     res.end(JSON.stringify(body));
   };
   if (req.method === "OPTIONS") return out(204, {});

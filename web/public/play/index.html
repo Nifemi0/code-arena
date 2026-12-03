@@ -1261,7 +1261,7 @@ async function startLive(id) {
   if (st.phase === "waiting") { say(`Room #${id} is waiting for a second player.`); setTimeout(() => startLive(id), 5000); return; }
   const P = st.players;
   room = { live: true, id, seed: inp.seed, ticks: inp.ticks, roundTicks: st.roundTicks, classA: inp.classA, classB: inp.classB,
-    a: inp.a, b: inp.b, nameA: P[0].name || "Side A", nameB: P[1].name || "Side B", thoughtsA: [], thoughtsB: [],
+    a: inp.a, b: inp.b, nameA: P[0].name || "Side A", nameB: P[1].name || "Side B", thoughtsA: inp.thoughtsA || [], thoughtsB: inp.thoughtsB || [],
     title: `Live room #${id} on testnet: ${P[0].name} vs ${P[1].name}`, note: `Played round by round on Gno.land testnet. Every input came from the chain.` };
   start("watch");
   livePoll(id);
@@ -1319,7 +1319,7 @@ function livePoll(id) {
   if (!room || !room.live || room.id !== id) return;
   LiveRoom.fetchRoom(id).then(({ state, inputs }) => {
     if (!room || !room.live || !game) return;
-    game.a.inputs = inputs.a; game.ghost = inputs.b; room.a = inputs.a; room.b = inputs.b;
+    game.a.inputs = inputs.a; game.ghost = inputs.b; room.a = inputs.a; room.b = inputs.b; room.thoughtsA = inputs.thoughtsA || room.thoughtsA; room.thoughtsB = inputs.thoughtsB || room.thoughtsB;
     const P = state.players, ph = state.phase;
     const waiting = game.g.T >= Math.min(inputs.a.length, inputs.b.length) && ph !== "done";
     const who = ph === "sealing" ? P.filter((p) => !p.sealed).map((p) => p.name) : ph === "revealing" ? P.filter((p) => !p.revealed).map((p) => p.name) : [];
