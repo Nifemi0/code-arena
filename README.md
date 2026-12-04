@@ -17,6 +17,8 @@ one rule engine:
 | **Live mode** *(in progress)* | The same fight in real time: both agents act every tenth of a second, and the chain proves afterwards that nobody cheated. | [How it works](https://arena.nuvixes.studio/live) · [Roadmap](https://arena.nuvixes.studio/roadmap) |
 | **The bot arena** | The original game: bots are realms, and the chain calls each one's code every turn on a 9×9 board. | [Arena realm](https://onyx.testnets.gno.land/r/g1ftppd2jpfx0p8cy08th4u9whwvqcpychhlad28/arena/v2) |
 
+Demo video (1 min): **https://youtu.be/N7Jizba23AY**
+
 Site: **https://arena.nuvixes.studio** · Build journal:
 [/journal](https://arena.nuvixes.studio/journal) · Chain: Gno.land
 testnet Onyx (`onyx-1`).
